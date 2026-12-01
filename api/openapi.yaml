@@ -1,0 +1,676 @@
+openapi: 3.0.3
+info:
+  title: StudentSync API
+  version: "0.2.0"
+  description: |
+    Local REST API for the StudentSync Prototype 2 client. The API is the only
+    component that talks to Supabase; the browser client calls these endpoints only.
+
+    Every request must send `x-api-key` (the `API_KEY` from `api/.env`).
+    All endpoints except `/api/health`, `/api/auth/register` and `/api/auth/login`
+    also need `Authorization: Bearer <access_token>`, where the token comes from
+    register or login. Data is always scoped to the logged-in student.
+
+    Validation errors return `400` with `{ "error": "Validation failed", "details": { "<field>": ["message"] } }`.
+servers:
+  - url: http://localhost:3001
+security:
+  - ApiKey: []
+    BearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Courses
+  - name: Assignments
+  - name: Events
+  - name: Reminders
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security:
+        - ApiKey: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account (Supabase Auth user + student row) and log in
+      security:
+        - ApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Registration" }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409":
+          description: An account with this email already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      security:
+        - ApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: End the current session
+      responses:
+        "204": { description: Logged out }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: The logged-in student
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/courses:
+    get:
+      tags: [Courses]
+      summary: List the student's courses (by name)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Course" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Courses]
+      summary: Create a course with a color
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewCourse" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Course" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/assignments:
+    get:
+      tags: [Assignments]
+      summary: List the student's assignments
+      description: |
+        `open` returns unfinished assignments, highest priority first, then earliest due date.
+        `completed` returns finished assignments, most recently completed first.
+        `all` returns everything by due date.
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [open, completed, all], default: all }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Assignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Assignments]
+      summary: Create an assignment
+      description: Also schedules the automatic reminder 24 hours before `due_at` (if that time is still in the future).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewAssignment" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssignmentDetail" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/assignments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Assignments]
+      summary: Get an assignment with its course and reminders
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssignmentDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Assignments]
+      summary: Edit an assignment
+      description: |
+        Send any subset of fields. Changing `due_at` moves the automatic reminder.
+        `completion_notes` can only be set on completed assignments.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssignmentDetail" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Assignments]
+      summary: Delete an assignment and its reminders
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/assignments/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Assignments]
+      summary: Mark an assignment complete
+      description: Sets `is_completed` and `completed_at`, and cancels its pending reminders.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                completion_notes: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        "200":
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssignmentDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/assignments/{id}/reminders:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Assignments, Reminders]
+      summary: Add a custom reminder
+      description: "`scheduled_at` must be in the future and before the assignment's due date."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scheduled_at]
+              properties:
+                scheduled_at: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reminder" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/events:
+    get:
+      tags: [Events]
+      summary: List the student's events
+      description: Repeating events are returned once with their `recurrence_rule`; the client expands occurrences.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Event" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Events]
+      summary: Create an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewEvent" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/events/check-conflicts:
+    post:
+      tags: [Events]
+      summary: Check a time range against the student's events
+      description: |
+        Returns overlapping occurrences (including repeating events, checked over 180 days).
+        The client calls this before saving and asks the student to confirm when `has_conflict` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_at, end_at]
+              properties:
+                start_at: { type: string, format: date-time }
+                end_at: { type: string, format: date-time }
+                recurrence_rule: { $ref: "#/components/schemas/RecurrenceRule" }
+                exclude_event_id:
+                  type: string
+                  format: uuid
+                  description: Event being edited, so it does not conflict with itself
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  has_conflict: { type: boolean }
+                  conflicts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        event_id: { type: string, format: uuid }
+                        title: { type: string }
+                        start_at: { type: string, format: date-time }
+                        end_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/events/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Events]
+      summary: Get an event
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Events]
+      summary: Edit an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Events]
+      summary: Delete an event
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/reminders:
+    get:
+      tags: [Reminders]
+      summary: List the student's reminders, soonest first
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, sent, cancelled, all], default: pending }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ReminderWithAssignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/reminders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Reminders]
+      summary: Change a pending custom reminder's time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scheduled_at]
+              properties:
+                scheduled_at: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReminderWithAssignment" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Reminders]
+      summary: Remove a pending custom reminder
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Supabase Auth access token returned by register/login
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: Validation failed
+            details:
+              title: [Title is required]
+    Unauthorized:
+      description: Missing/invalid API key, or not logged in
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Not found (or belongs to another student)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Not allowed in the current state (e.g. already completed)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        details:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Registration:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6, maxLength: 72 }
+        display_name: { type: string, nullable: true, maxLength: 100 }
+    Session:
+      type: object
+      properties:
+        access_token: { type: string }
+        student: { $ref: "#/components/schemas/Student" }
+
+    Student:
+      type: object
+      properties:
+        student_id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        display_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    Color:
+      type: string
+      pattern: "^#[0-9A-Fa-f]{6}$"
+      example: "#2563EB"
+    CourseSummary:
+      type: object
+      nullable: true
+      properties:
+        course_id: { type: string, format: uuid }
+        course_name: { type: string }
+        color: { $ref: "#/components/schemas/Color" }
+    Course:
+      type: object
+      properties:
+        course_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        course_name: { type: string }
+        color: { $ref: "#/components/schemas/Color" }
+    NewCourse:
+      type: object
+      required: [course_name, color]
+      properties:
+        course_name: { type: string, maxLength: 100 }
+        color: { $ref: "#/components/schemas/Color" }
+
+    Priority:
+      type: integer
+      enum: [1, 2, 3]
+      description: 1 = low, 2 = medium, 3 = high
+    Assignment:
+      type: object
+      properties:
+        assignment_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        course_id: { type: string, format: uuid, nullable: true }
+        title: { type: string }
+        due_at: { type: string, format: date-time }
+        description: { type: string, nullable: true }
+        priority: { $ref: "#/components/schemas/Priority" }
+        is_completed: { type: boolean }
+        completed_at: { type: string, format: date-time, nullable: true }
+        completion_notes: { type: string, nullable: true }
+        course: { $ref: "#/components/schemas/CourseSummary" }
+    AssignmentDetail:
+      allOf:
+        - $ref: "#/components/schemas/Assignment"
+        - type: object
+          properties:
+            reminder:
+              type: array
+              items: { $ref: "#/components/schemas/Reminder" }
+    NewAssignment:
+      type: object
+      required: [title, due_at, priority]
+      properties:
+        title: { type: string, maxLength: 200 }
+        course_id: { type: string, format: uuid, nullable: true }
+        due_at: { type: string, format: date-time }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        priority: { $ref: "#/components/schemas/Priority" }
+      example:
+        title: Lab 4 report
+        due_at: "2026-12-10T23:59:00-08:00"
+        priority: 3
+    AssignmentUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, maxLength: 200 }
+        course_id: { type: string, format: uuid, nullable: true }
+        due_at: { type: string, format: date-time }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        priority: { $ref: "#/components/schemas/Priority" }
+        completion_notes: { type: string, nullable: true, maxLength: 2000 }
+
+    EventType:
+      type: string
+      enum: [class_meeting, work_shift, personal_appointment]
+    RecurrenceRule:
+      type: string
+      nullable: true
+      enum: [FREQ=DAILY, FREQ=WEEKLY, null]
+      description: null for a one-time event
+    Event:
+      type: object
+      properties:
+        event_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        course_id: { type: string, format: uuid, nullable: true }
+        title: { type: string }
+        event_type: { $ref: "#/components/schemas/EventType" }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        description: { type: string, nullable: true }
+        color: { type: string, nullable: true, pattern: "^#[0-9A-Fa-f]{6}$" }
+        recurrence_rule: { $ref: "#/components/schemas/RecurrenceRule" }
+        course: { $ref: "#/components/schemas/CourseSummary" }
+    NewEvent:
+      type: object
+      required: [title, event_type, start_at, end_at]
+      description: "`end_at` must be after `start_at`."
+      properties:
+        title: { type: string, maxLength: 200 }
+        event_type: { $ref: "#/components/schemas/EventType" }
+        course_id: { type: string, format: uuid, nullable: true }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        color: { type: string, nullable: true, pattern: "^#[0-9A-Fa-f]{6}$" }
+        recurrence_rule: { $ref: "#/components/schemas/RecurrenceRule" }
+    EventUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, maxLength: 200 }
+        event_type: { $ref: "#/components/schemas/EventType" }
+        course_id: { type: string, format: uuid, nullable: true }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        color: { type: string, nullable: true, pattern: "^#[0-9A-Fa-f]{6}$" }
+        recurrence_rule: { $ref: "#/components/schemas/RecurrenceRule" }
+
+    Reminder:
+      type: object
+      properties:
+        reminder_id: { type: string, format: uuid }
+        assignment_id: { type: string, format: uuid }
+        scheduled_at: { type: string, format: date-time }
+        reminder_type: { type: string, enum: [automatic_24h, custom, follow_up] }
+        status: { type: string, enum: [pending, sent, cancelled] }
+        sent_at: { type: string, format: date-time, nullable: true }
+    ReminderWithAssignment:
+      allOf:
+        - $ref: "#/components/schemas/Reminder"
+        - type: object
+          properties:
+            assignment:
+              type: object
+              properties:
+                assignment_id: { type: string, format: uuid }
+                student_id: { type: string, format: uuid }
+                title: { type: string }
+                due_at: { type: string, format: date-time }
+                is_completed: { type: boolean }
+                course: { $ref: "#/components/schemas/CourseSummary" }

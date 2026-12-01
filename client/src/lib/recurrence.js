@@ -1,0 +1,54 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STEP_DAYS = { "FREQ=DAILY": 1, "FREQ=WEEKLY": 7 };
+
+// Expands an event (one-time or repeating) into occurrences that overlap [from, to).
+export function eventOccurrences(event, from, to) {
+  const start = new Date(event.start_at);
+  const duration = new Date(event.end_at) - start;
+  const stepDays = STEP_DAYS[event.recurrence_rule];
+  const result = [];
+  if (!stepDays) {
+    if (start < to && start.getTime() + duration > from) result.push({ event, start, end: new Date(start.getTime() + duration) });
+    return result;
+  }
+  const skip = Math.max(0, Math.floor((from - start - duration) / (stepDays * DAY_MS)));
+  for (let k = skip; ; k += 1) {
+    // Fixed 24h/7d steps, matching the API's conflict check and the calendar's rrule.
+    const occStart = new Date(start.getTime() + k * stepDays * DAY_MS);
+    if (occStart >= to) break;
+    const occEnd = new Date(occStart.getTime() + duration);
+    if (occEnd > from) result.push({ event, start: occStart, end: occEnd });
+  }
+  return result;
+}
+
+// FullCalendar event objects for assignments (due dates) and events.
+export function toCalendarEvents(assignments, events) {
+  const assignmentEvents = assignments.map((a) => ({
+    id: `assignment-${a.assignment_id}`,
+    title: `Due: ${a.title}`,
+    start: a.due_at,
+    allDay: false,
+    backgroundColor: a.course?.color || "#475569",
+    borderColor: a.course?.color || "#475569",
+    classNames: a.is_completed ? ["is-completed"] : [],
+    extendedProps: { kind: "assignment", id: a.assignment_id },
+  }));
+  const eventEvents = events.map((e) => {
+    const color = e.color || e.course?.color || "#64748B";
+    const base = {
+      id: `event-${e.event_id}`,
+      title: e.title,
+      backgroundColor: color,
+      borderColor: color,
+      extendedProps: { kind: "event", id: e.event_id },
+    };
+    if (!e.recurrence_rule) return { ...base, start: e.start_at, end: e.end_at };
+    return {
+      ...base,
+      rrule: { freq: e.recurrence_rule === "FREQ=DAILY" ? "daily" : "weekly", dtstart: e.start_at },
+      duration: new Date(e.end_at) - new Date(e.start_at),
+    };
+  });
+  return [...eventEvents, ...assignmentEvents];
+}

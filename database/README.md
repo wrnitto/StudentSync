@@ -2,6 +2,8 @@
 
 This folder will hold everything needed to create and populate the StudentSync database (proposed: PostgreSQL).
 
+> **Prototype 2:** the Supabase SQL scripts required by the Prototype 2 assignment live in [`../db`](../db) (`01_schema.sql`, `02_seed.sql`, `03_policies.sql`). This folder is kept as the Prototype 1 plan.
+
 **Status (Prototype 1):** placeholder only. No schema or migrations yet.
 
 ## Layout
