@@ -2,7 +2,26 @@
 
 StudentSync is a **mobile-first web application that helps college students organize schoolwork and personal responsibilities in one place.** The selected user stories cover managing assignments and events with dates and times, email/password accounts, course colors, importance ratings, conflict detection before saving timed events, weekly and monthly calendar views, completing tasks, and deadline and follow-up reminders (see [`docs/PRD.md`](docs/PRD.md)).
 
-## Current stage: Prototype 1 (scaffolding)
+## Current stage: Prototype 2 (working local prototype)
+
+Prototype 2 turns the scaffold into a working, mobile-first app that runs locally:
+
+- **Database** ([`db/`](db)): Supabase Postgres schema matching the Analyst's Specification 2 (`student`, `course`, `assignment`, `event`, `reminder`), realistic seed data, and RLS lock-down.
+- **API** ([`api/`](api)): Node.js + Express REST API backed by Supabase, documented in [`api/openapi.yaml`](api/openapi.yaml). It is the only component that talks to Supabase.
+- **Client** ([`client/`](client)): React + Vite app with one page for each box on the hand-drawn site map. It calls the API only.
+- **Smoke test** ([`tests/smoke.sh`](tests/smoke.sh)): cURL checks of the API that exit non-zero on failure.
+
+### Run it locally
+
+1. In the Supabase SQL Editor (or with `psql`), run `db/01_schema.sql`, `db/02_seed.sql`, then `db/03_policies.sql`.
+2. Start the API: `cd api && cp .env.example .env` (fill in the Supabase values), `npm install`, `npm run dev` → http://localhost:3001
+3. Start the client: `cd client && cp .env.example .env`, `npm install`, `npm run dev` → http://localhost:5173
+4. Log in with the seeded demo student `maya.johnson@example.com` / `StudentSync123!` (fake data), or create an account.
+5. Optional: `bash tests/smoke.sh` with the API running.
+
+Details: [`api/README.md`](api/README.md), [`client/README.md`](client/README.md), [`db/README.md`](db/README.md).
+
+## Previous stage: Prototype 1 (scaffolding)
 
 Prototype 1 is a **scaffolding** milestone. It is **not** the working application and **not** the final UI design. Its purpose is to set up the foundation for later development:
 
@@ -12,14 +31,16 @@ Prototype 1 is a **scaffolding** milestone. It is **not** the working applicatio
 - the **workspace rules** for naming, commits, branching, and reviews ([`docs/WORKSPACE_RULES.md`](docs/WORKSPACE_RULES.md)), and
 - a placeholder for the **site map** ([`docs/SITEMAP.md`](docs/SITEMAP.md)). The site map itself is hand-drawn and submitted separately.
 
-There is no runnable application code yet.
+Prototype 1 contained no runnable application code; that was added in Prototype 2.
 
 ## Repository structure
 
 ```
 StudentSync/
-├── client/          # Front-end application (proposed: React + Vite). Placeholder in Prototype 1
-├── api/             # Back-end REST API (proposed: Node.js + Express). Placeholder in Prototype 1
+├── client/          # Front-end application (React + Vite). Placeholder in Prototype 1, working in Prototype 2
+├── api/             # Back-end REST API (Node.js + Express + Supabase). Placeholder in Prototype 1, working in Prototype 2
+├── db/              # Prototype 2 SQL: 01_schema.sql, 02_seed.sql, 03_policies.sql (run in order)
+├── tests/           # Prototype 2 API smoke test (smoke.sh)
 ├── database/        # Database schema, migrations, and seed data (proposed: PostgreSQL)
 │   ├── migrations/  # Numbered SQL migrations (added in later prototypes)
 │   └── seeds/       # Demo/sample data (added in later prototypes)
