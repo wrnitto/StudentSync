@@ -90,7 +90,7 @@ router.post(
   "/logout",
   requireStudent,
   asyncHandler(async (req, res) => {
-    await supabase.auth.admin.signOut(req.accessToken);
+    await supabase.auth.admin.signOut(req.accessToken, "local");
     res.status(204).end();
   }),
 );
