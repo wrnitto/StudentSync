@@ -76,3 +76,12 @@ create index assignment_course_id_idx on public.assignment (course_id);
 create index event_student_id_idx on public.event (student_id);
 create index event_course_id_idx on public.event (course_id);
 create index reminder_assignment_id_idx on public.reminder (assignment_id);
+
+-- Row level security with no policies: Supabase's public Data API (anon and
+-- authenticated keys) cannot read or write these tables. The API's service-role
+-- key bypasses RLS and scopes every query by student_id.
+alter table public.student    enable row level security;
+alter table public.course     enable row level security;
+alter table public.assignment enable row level security;
+alter table public.event      enable row level security;
+alter table public.reminder   enable row level security;

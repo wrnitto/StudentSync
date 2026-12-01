@@ -6,7 +6,7 @@ Run these in order on the Supabase project (SQL Editor, or `psql "$SUPABASE_DB_U
 |---|---|
 | `01_schema.sql` | Creates `student`, `course`, `assignment`, `event`, `reminder` exactly as in the Analyst's Specification 2, with keys, checks and indexes. Drops the tables first, so it resets all app data. |
 | `02_seed.sql` | Fake demo data: 3 students (Supabase Auth users), 5 courses, 5 assignments, 5 events, 5 reminders. Dates are relative to the day it runs (America/Los_Angeles). Safe to re-run; it replaces only the demo rows. |
-| `03_policies.sql` | Enables Row Level Security on every table with no policies, so the anon/authenticated keys cannot read or write data. The API uses the service-role key, which bypasses RLS. |
+| `03_policies.sql` | Re-applies Row Level Security (01 already enables it) on every table with no policies, so the anon/authenticated keys cannot read or write data. The API uses the service-role key, which bypasses RLS. |
 
 Demo logins (all fake): `maya.johnson@example.com`, `carlos.rivera@example.com`,
 `priya.patel@example.com`, password `StudentSync123!`.
