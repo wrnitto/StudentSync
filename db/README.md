@@ -19,3 +19,4 @@ Demo logins (all fake): `maya.johnson@example.com`, `carlos.rivera@example.com`,
 - `event.end_at` must be after `event.start_at`. The API accepts `event_type` values `class_meeting`, `work_shift` and `personal_appointment`.
 - `reminder.reminder_type` is `automatic_24h`, `custom` or `follow_up`; `status` is `pending`, `sent` or `cancelled`.
 - Deleting a student deletes their data; deleting an assignment deletes its reminders.
+- Table privileges are granted only to `service_role` (the API); `anon` and `authenticated` have none, and RLS is on as a second layer.

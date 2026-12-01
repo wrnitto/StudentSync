@@ -85,3 +85,10 @@ alter table public.course     enable row level security;
 alter table public.assignment enable row level security;
 alter table public.event      enable row level security;
 alter table public.reminder   enable row level security;
+
+-- Newer Supabase projects do not grant table privileges to the API roles by
+-- default. Only the backend's service_role gets access; anon and authenticated
+-- (the public Data API keys) get none.
+revoke all on public.student, public.course, public.assignment, public.event, public.reminder from anon, authenticated;
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.student, public.course, public.assignment, public.event, public.reminder to service_role;
