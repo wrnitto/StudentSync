@@ -13,8 +13,8 @@ export function eventOccurrences(event, from, to) {
   }
   const skip = Math.max(0, Math.floor((from - start - duration) / (stepDays * DAY_MS)));
   for (let k = skip; ; k += 1) {
-    const occStart = new Date(start);
-    occStart.setDate(occStart.getDate() + k * stepDays);
+    // Fixed 24h/7d steps, matching the API's conflict check and the calendar's rrule.
+    const occStart = new Date(start.getTime() + k * stepDays * DAY_MS);
     if (occStart >= to) break;
     const occEnd = new Date(occStart.getTime() + duration);
     if (occEnd > from) result.push({ event, start: occStart, end: occEnd });
