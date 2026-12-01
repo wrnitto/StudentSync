@@ -78,12 +78,13 @@ function validate(kind, v, item, initial) {
     if (!v.due_time) e.due_time = "Due time is required.";
     if (!v.priority) e.priority = "Choose a priority.";
     const hasReminder = v.reminder_date || v.reminder_time;
-    if (hasReminder && !item?.is_completed && !reminderUnchanged(v, initial)) {
+    if (hasReminder && !item?.is_completed) {
       if (!v.reminder_date || !v.reminder_time) {
         e.reminder_date = "Enter both a reminder date and time, or leave both empty.";
       } else {
         const at = new Date(`${v.reminder_date}T${v.reminder_time}`);
-        if (at <= new Date()) e.reminder_date = "Reminder time must be in the future.";
+        // An existing reminder that has already passed may be kept as is, but it must still precede the due date.
+        if (at <= new Date() && !reminderUnchanged(v, initial)) e.reminder_date = "Reminder time must be in the future.";
         else if (v.due_date && v.due_time && at >= new Date(`${v.due_date}T${v.due_time}`)) {
           e.reminder_date = "Reminder time must be before the due date.";
         }
