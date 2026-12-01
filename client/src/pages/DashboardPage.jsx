@@ -29,7 +29,7 @@ export default function DashboardPage() {
       .flatMap((e) => eventOccurrences(e, now, weekAhead))
       .sort((a, b) => a.start - b.start)
       .slice(0, 5);
-    reminders = pending.slice(0, 5);
+    reminders = pending.filter((r) => new Date(r.scheduled_at) > now).slice(0, 5);
   }
 
   return (
