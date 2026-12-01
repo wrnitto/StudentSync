@@ -55,7 +55,11 @@ function initialValues(kind, item) {
   };
 }
 
-function validate(kind, v, item) {
+function reminderUnchanged(v, initial) {
+  return Boolean(v.reminder_id) && v.reminder_date === initial.reminder_date && v.reminder_time === initial.reminder_time;
+}
+
+function validate(kind, v, item, initial) {
   const e = {};
   if (!v.title.trim()) e.title = "Title is required.";
   else if (v.title.length > 200) e.title = "Title must be 200 characters or fewer.";
@@ -67,7 +71,7 @@ function validate(kind, v, item) {
     if (!v.due_time) e.due_time = "Due time is required.";
     if (!v.priority) e.priority = "Choose a priority.";
     const hasReminder = v.reminder_date || v.reminder_time;
-    if (hasReminder && !item?.is_completed) {
+    if (hasReminder && !item?.is_completed && !reminderUnchanged(v, initial)) {
       if (!v.reminder_date || !v.reminder_time) {
         e.reminder_date = "Enter both a reminder date and time, or leave both empty.";
       } else {
@@ -114,7 +118,8 @@ function ConflictWarning({ conflicts, onSaveAnyway, onCancel, saving }) {
 
 // Shared form for the Add Assignment/Event and Edit Item pages.
 export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) {
-  const [values, setValues] = useState(() => initialValues(kind, item));
+  const [initial] = useState(() => initialValues(kind, item));
+  const [values, setValues] = useState(initial);
   const [colorTouched, setColorTouched] = useState(Boolean(item?.color));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
@@ -169,7 +174,7 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
           ? combineDateTime(values.reminder_date, values.reminder_time)
           : null;
       if (values.reminder_id && !reminderAt) await api.deleteReminder(values.reminder_id);
-      else if (values.reminder_id && reminderAt) await api.updateReminder(values.reminder_id, { scheduled_at: reminderAt });
+      else if (values.reminder_id && reminderAt && !reminderUnchanged(values, initial)) await api.updateReminder(values.reminder_id, { scheduled_at: reminderAt });
       else if (reminderAt) await api.addReminder(saved.assignment_id, { scheduled_at: reminderAt });
     }
     return saved;
@@ -204,7 +209,7 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
 
   const submit = async (skipConflictCheck = false) => {
     setFormError(null);
-    const found = validate(kind, values, item);
+    const found = validate(kind, values, item, initial);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setFormError("Please fix the highlighted fields.");
