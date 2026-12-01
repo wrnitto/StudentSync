@@ -50,9 +50,16 @@ function initialValues(kind, item) {
     date: item ? toDateInput(item.start_at) : "",
     start_time: item ? toTimeInput(item.start_at) : "",
     end_time: item ? toTimeInput(item.end_at) : "",
+    ends_next_day: item ? toDateInput(item.end_at) !== toDateInput(item.start_at) : false,
     color: item?.color || item?.course?.color || DEFAULT_EVENT_COLOR,
     recurrence_rule: item?.recurrence_rule ?? "",
   };
+}
+
+function eventEnd(v) {
+  const end = new Date(`${v.date}T${v.end_time}`);
+  if (v.ends_next_day) end.setDate(end.getDate() + 1);
+  return end.toISOString();
 }
 
 function reminderUnchanged(v, initial) {
@@ -88,7 +95,9 @@ function validate(kind, v, item, initial) {
     if (!v.date) e.date = "Date is required.";
     if (!v.start_time) e.start_time = "Start time is required.";
     if (!v.end_time) e.end_time = "End time is required.";
-    else if (v.start_time && v.end_time <= v.start_time) e.end_time = "End time must be after start time.";
+    else if (v.start_time && !v.ends_next_day && v.end_time <= v.start_time) {
+      e.end_time = "End time must be after start time. Tick “Ends the next day” for an overnight event.";
+    }
   }
   return e;
 }
@@ -130,7 +139,8 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
   const createdRef = useRef(null);
 
   const onChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    const value = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     setValues((v) => {
       const next = { ...v, [name]: value };
       if (kind === "event" && name === "course_id" && !colorTouched) {
@@ -141,7 +151,7 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
       return next;
     });
     if (errors[name]) setErrors((errs) => ({ ...errs, [name]: undefined }));
-    if (conflicts && ["date", "start_time", "end_time", "recurrence_rule"].includes(name)) setConflicts(null);
+    if (conflicts && ["date", "start_time", "end_time", "ends_next_day", "recurrence_rule"].includes(name)) setConflicts(null);
   };
 
   const resolveCourseId = async () => {
@@ -183,7 +193,7 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
   const saveEvent = async (skipConflictCheck) => {
     const timing = {
       start_at: combineDateTime(values.date, values.start_time),
-      end_at: combineDateTime(values.date, values.end_time),
+      end_at: eventEnd(values),
       recurrence_rule: values.recurrence_rule || null,
     };
     if (!skipConflictCheck) {
@@ -312,6 +322,10 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
               <input id="end_time" name="end_time" type="time" value={values.end_time} onChange={onChange} />
             </Field>
           </div>
+          <label className="checkbox-field" htmlFor="ends_next_day">
+            <input id="ends_next_day" name="ends_next_day" type="checkbox" checked={values.ends_next_day} onChange={onChange} />
+            Ends the next day
+          </label>
           <div className="field-row">
             <Field label="Repeats" htmlFor="recurrence_rule">
               <select id="recurrence_rule" name="recurrence_rule" value={values.recurrence_rule} onChange={onChange}>
