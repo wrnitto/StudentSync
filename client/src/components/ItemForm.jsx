@@ -184,8 +184,9 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
           ? combineDateTime(values.reminder_date, values.reminder_time)
           : null;
       if (values.reminder_id && !reminderAt) await api.deleteReminder(values.reminder_id);
-      else if (values.reminder_id && reminderAt && !reminderUnchanged(values, initial)) await api.updateReminder(values.reminder_id, { scheduled_at: reminderAt });
-      else if (reminderAt) await api.addReminder(saved.assignment_id, { scheduled_at: reminderAt });
+      else if (values.reminder_id && reminderAt) {
+        if (!reminderUnchanged(values, initial)) await api.updateReminder(values.reminder_id, { scheduled_at: reminderAt });
+      } else if (reminderAt) await api.addReminder(saved.assignment_id, { scheduled_at: reminderAt });
     }
     return saved;
   };
