@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, ApiError } from "../lib/api.js";
 import {
   combineDateTime,
@@ -121,6 +121,8 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
   const [conflicts, setConflicts] = useState(null);
   const [saving, setSaving] = useState(false);
   const isEdit = Boolean(item);
+  // Set once a new assignment is saved, so a retry after a reminder error updates it instead of creating a duplicate.
+  const createdRef = useRef(null);
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -157,7 +159,9 @@ export default function ItemForm({ kind, item, courses, onSaved, submitLabel }) 
       priority: Number(values.priority),
     };
     if (item?.is_completed) body.completion_notes = values.completion_notes.trim() || null;
-    const saved = isEdit ? await api.updateAssignment(item.assignment_id, body) : await api.createAssignment(body);
+    const existingId = item?.assignment_id ?? createdRef.current?.assignment_id;
+    const saved = existingId ? await api.updateAssignment(existingId, body) : await api.createAssignment(body);
+    if (!isEdit) createdRef.current = saved;
 
     if (!saved.is_completed) {
       const reminderAt =
