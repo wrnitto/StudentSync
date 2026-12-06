@@ -2,12 +2,11 @@
 # Run once in AWS CloudShell while signed in to the AWS console.
 # Creates a least-privilege deploy role for StudentSync, a $5/month budget alert,
 # and prints 12-hour temporary credentials (no long-lived access key is left behind).
-# Create the Amplify app in the console first (GitHub authorization), then pass its App ID.
-#   Usage: bash setup-deployer.sh you@example.com <amplify-app-id>
+# Create the Amplify Gen 3 app "studentsync" in the console first (GitHub authorization).
+#   Usage: bash setup-deployer.sh you@example.com
 set -euo pipefail
 
-EMAIL="${1:?Usage: bash setup-deployer.sh <email for budget alerts> <amplify-app-id>}"
-APP_ID="${2:?Usage: bash setup-deployer.sh <email for budget alerts> <amplify-app-id>}"
+EMAIL="${1:?Usage: bash setup-deployer.sh <email for budget alerts>}"
 LAMBDA_ROLE=studentsync-api-lambda-role
 ROLE=StudentSyncDeployRole
 POLICY=StudentSyncDeployPolicy
@@ -18,7 +17,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "Account $ACCOUNT, signed in as $CALLER"
 
-fill() { sed -e "s/ACCOUNT_ID/$ACCOUNT/g" -e "s/AMPLIFY_APP_ID/$APP_ID/g" "$DIR/$1"; }
+fill() { sed -e "s/ACCOUNT_ID/$ACCOUNT/g" "$DIR/$1"; }
 
 # Pre-created Lambda execution role: the deployer can pass it but can never create or edit roles.
 if ! aws iam get-role --role-name "$LAMBDA_ROLE" >/dev/null 2>&1; then

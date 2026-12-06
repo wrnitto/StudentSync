@@ -129,23 +129,23 @@
       "Resource": "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/studentsync/*"
     },
     {
-      "Sid": "AmplifyStudentSyncApp",
+      "Sid": "AmplifyGen3StudentSyncApp",
       "Effect": "Allow",
       "Action": [
-        "amplify:GetApp",
-        "amplify:UpdateApp",
-        "amplify:GetBranch",
-        "amplify:UpdateBranch",
-        "amplify:ListBranches",
-        "amplify:CreateBranch",
-        "amplify:StartJob",
-        "amplify:StopJob",
-        "amplify:GetJob",
-        "amplify:ListJobs"
+        "amplifygen3:GetApp",
+        "amplifygen3:ListEnvironments",
+        "amplifygen3:GetEnvironment",
+        "amplifygen3:ListEnvironmentVariables",
+        "amplifygen3:PutEnvironmentVariables",
+        "amplifygen3:CreateDeployment",
+        "amplifygen3:GetDeployment",
+        "amplifygen3:ListDeploymentsForEnvironment",
+        "amplifygen3:ListBranches",
+        "amplifygen3:GetBranch"
       ],
       "Resource": [
-        "arn:aws:amplify:us-east-2:ACCOUNT_ID:apps/AMPLIFY_APP_ID",
-        "arn:aws:amplify:us-east-2:ACCOUNT_ID:apps/AMPLIFY_APP_ID/*"
+        "arn:aws:amplifygen3:us-east-2:ACCOUNT_ID:app/studentsync",
+        "arn:aws:amplifygen3:us-east-2:ACCOUNT_ID:app/studentsync/*"
       ]
     }
   ]
