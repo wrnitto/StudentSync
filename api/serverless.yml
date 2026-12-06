@@ -11,7 +11,7 @@ frameworkVersion: "3"
 provider:
   name: aws
   runtime: nodejs20.x
-  region: ${opt:region, env:AWS_REGION, 'us-west-2'}
+  region: ${opt:region, env:AWS_REGION, 'us-east-2'}
   stage: ${opt:stage, 'prod'}
   memorySize: 512
   timeout: 15

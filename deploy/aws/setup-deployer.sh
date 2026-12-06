@@ -69,4 +69,4 @@ fi
 echo
 echo "Temporary credentials (valid 12 hours). Paste each into Devin's secret prompts:"
 echo "$CREDS" | python3 -c 'import sys,json; c=json.load(sys.stdin); print("AWS_ACCESS_KEY_ID     =", c["AccessKeyId"]); print("AWS_SECRET_ACCESS_KEY =", c["SecretAccessKey"]); print("AWS_SESSION_TOKEN     =", c["SessionToken"]); print("Expires               =", c["Expiration"])'
-echo "AWS_REGION            = ${AWS_REGION:-us-west-2}"
+echo "AWS_REGION            = ${AWS_REGION:-us-east-2}"
