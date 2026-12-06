@@ -2,10 +2,13 @@
 # Run once in AWS CloudShell while signed in to the AWS console.
 # Creates a least-privilege deploy role for StudentSync, a $5/month budget alert,
 # and prints 12-hour temporary credentials (no long-lived access key is left behind).
-#   Usage: bash setup-deployer.sh you@example.com
+# Create the Amplify app in the console first (GitHub authorization), then pass its App ID.
+#   Usage: bash setup-deployer.sh you@example.com <amplify-app-id>
 set -euo pipefail
 
-EMAIL="${1:?Usage: bash setup-deployer.sh <email for budget alerts>}"
+EMAIL="${1:?Usage: bash setup-deployer.sh <email for budget alerts> <amplify-app-id>}"
+APP_ID="${2:?Usage: bash setup-deployer.sh <email for budget alerts> <amplify-app-id>}"
+LAMBDA_ROLE=studentsync-api-lambda-role
 ROLE=StudentSyncDeployRole
 POLICY=StudentSyncDeployPolicy
 HOP_USER=studentsync-deploy-hop
@@ -15,10 +18,21 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "Account $ACCOUNT, signed in as $CALLER"
 
+fill() { sed -e "s/ACCOUNT_ID/$ACCOUNT/g" -e "s/AMPLIFY_APP_ID/$APP_ID/g" "$DIR/$1"; }
+
+# Pre-created Lambda execution role: the deployer can pass it but can never create or edit roles.
+if ! aws iam get-role --role-name "$LAMBDA_ROLE" >/dev/null 2>&1; then
+  aws iam create-role --role-name "$LAMBDA_ROLE" \
+    --assume-role-policy-document "file://$DIR/lambda-role-trust.json" >/dev/null
+  echo "Created role $LAMBDA_ROLE"
+fi
+aws iam put-role-policy --role-name "$LAMBDA_ROLE" --policy-name StudentSyncLambdaLogs \
+  --policy-document "$(fill lambda-role-policy.json)"
+
 POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/$POLICY"
 if ! aws iam get-policy --policy-arn "$POLICY_ARN" >/dev/null 2>&1; then
   aws iam create-policy --policy-name "$POLICY" \
-    --policy-document "file://$DIR/iam-deploy-policy.json" >/dev/null
+    --policy-document "$(fill iam-deploy-policy.json)" >/dev/null
   echo "Created policy $POLICY"
 fi
 

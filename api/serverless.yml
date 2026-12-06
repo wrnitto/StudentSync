@@ -16,6 +16,12 @@ provider:
   memorySize: 512
   timeout: 15
   logRetentionInDays: 14
+  iam:
+    role: arn:aws:iam::${aws:accountId}:role/studentsync-api-lambda-role
+  tags:
+    project: studentsync
+  stackTags:
+    project: studentsync
   environment:
     NODE_OPTIONS: --enable-source-maps
     SUPABASE_URL: ${ssm:/studentsync/${sls:stage}/SUPABASE_URL}
@@ -24,6 +30,7 @@ provider:
     CLIENT_ORIGIN: ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
     API_KEY: ${ssm:/studentsync/${sls:stage}/API_KEY}
   httpApi:
+    useProviderTags: true
     cors:
       allowedOrigins:
         - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
