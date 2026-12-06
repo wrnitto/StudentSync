@@ -1,0 +1,52 @@
+# Deploys the StudentSync Express API to AWS Lambda behind an API Gateway HTTP API.
+# Secrets are read from SSM Parameter Store at deploy time; nothing secret is committed.
+#   aws ssm put-parameter --type SecureString --name /studentsync/<stage>/SUPABASE_SERVICE_ROLE_KEY --value ...
+#   aws ssm put-parameter --type SecureString --name /studentsync/<stage>/SUPABASE_ANON_KEY --value ...
+#   aws ssm put-parameter --type String       --name /studentsync/<stage>/SUPABASE_URL --value https://...supabase.co
+#   aws ssm put-parameter --type String       --name /studentsync/<stage>/CLIENT_ORIGIN --value https://main.xxxx.amplifyapp.com
+#   aws ssm put-parameter --type String       --name /studentsync/<stage>/API_KEY --value ...
+service: studentsync-api
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ${opt:region, env:AWS_REGION, 'us-west-2'}
+  stage: ${opt:stage, 'prod'}
+  memorySize: 512
+  timeout: 15
+  logRetentionInDays: 14
+  environment:
+    NODE_OPTIONS: --enable-source-maps
+    SUPABASE_URL: ${ssm:/studentsync/${sls:stage}/SUPABASE_URL}
+    SUPABASE_SERVICE_ROLE_KEY: ${ssm:/studentsync/${sls:stage}/SUPABASE_SERVICE_ROLE_KEY}
+    SUPABASE_ANON_KEY: ${ssm:/studentsync/${sls:stage}/SUPABASE_ANON_KEY}
+    CLIENT_ORIGIN: ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
+    API_KEY: ${ssm:/studentsync/${sls:stage}/API_KEY}
+  httpApi:
+    cors:
+      allowedOrigins:
+        - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
+      allowedHeaders:
+        - Content-Type
+        - Authorization
+        - x-api-key
+      allowedMethods:
+        - GET
+        - POST
+        - PATCH
+        - DELETE
+        - OPTIONS
+      maxAge: 3600
+
+package:
+  patterns:
+    - "!.env*"
+    - "!openapi.yaml"
+    - "!README.md"
+
+functions:
+  api:
+    handler: src/lambda.handler
+    events:
+      - httpApi: "*"
