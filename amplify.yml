@@ -1,0 +1,22 @@
+# AWS Amplify Hosting build for the React/Vite client in client/.
+# Set VITE_API_URL (API Gateway URL) and VITE_API_KEY in Amplify -> Environment variables.
+version: 1
+applications:
+  - appRoot: client
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm use 20 || true
+            - npm ci
+        build:
+          commands:
+            - test -n "$VITE_API_URL" || (echo "VITE_API_URL is not set" && exit 1)
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
