@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { HttpError } from "./httpError.js";
 
-export const uuid = z.string().uuid();
-export const isoDateTime = z.string().datetime({ offset: true });
+export const uuid = z.guid();
+export const isoDateTime = z.iso.datetime({ offset: true });
 export const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Color must be a hex value like #2563EB");
 
 export function parseBody(schema, body) {

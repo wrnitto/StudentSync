@@ -17,7 +17,7 @@ const endAfterStartError = { message: "End time must be after start time", path:
 const fields = {
   title: z.string().trim().min(1, "Title is required").max(200),
   event_type: z.enum(EVENT_TYPES, {
-    errorMap: () => ({ message: `event_type must be one of ${EVENT_TYPES.join(", ")}` }),
+    error: () => `event_type must be one of ${EVENT_TYPES.join(", ")}`,
   }),
   course_id: uuid.nullable().optional(),
   start_at: isoDateTime,

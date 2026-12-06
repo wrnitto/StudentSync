@@ -7,7 +7,7 @@ import { requireStudent } from "../middleware/requireStudent.js";
 
 export const router = express.Router();
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email address");
+const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 const Credentials = z.object({
   email,
   password: z.string().min(1, "Password is required"),
