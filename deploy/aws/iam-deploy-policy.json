@@ -13,16 +13,36 @@
     {
       "Sid": "CloudFormationValidate",
       "Effect": "Allow",
-      "Action": ["cloudformation:ValidateTemplate", "cloudformation:ListStacks"],
+      "Action": [
+        "cloudformation:ValidateTemplate",
+        "cloudformation:ListStacks"
+      ],
       "Resource": "*",
-      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-2" } }
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-2"
+        }
+      }
+    },
+    {
+      "Sid": "DeploymentBucketCreate",
+      "Effect": "Allow",
+      "Action": "s3:CreateBucket",
+      "Resource": "arn:aws:s3:::studentsync-api-*"
     },
     {
       "Sid": "DeploymentBucket",
       "Effect": "Allow",
       "Action": "s3:*",
-      "Resource": ["arn:aws:s3:::studentsync-api-*", "arn:aws:s3:::studentsync-api-*/*"],
-      "Condition": { "StringEquals": { "aws:ResourceAccount": "ACCOUNT_ID" } }
+      "Resource": [
+        "arn:aws:s3:::studentsync-api-*",
+        "arn:aws:s3:::studentsync-api-*/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceAccount": "ACCOUNT_ID"
+        }
+      }
     },
     {
       "Sid": "LambdaFunctions",
@@ -33,9 +53,16 @@
     {
       "Sid": "PassPreCreatedLambdaRoleOnly",
       "Effect": "Allow",
-      "Action": ["iam:GetRole", "iam:PassRole"],
+      "Action": [
+        "iam:GetRole",
+        "iam:PassRole"
+      ],
       "Resource": "arn:aws:iam::ACCOUNT_ID:role/studentsync-api-lambda-role",
-      "Condition": { "StringEqualsIfExists": { "iam:PassedToService": "lambda.amazonaws.com" } }
+      "Condition": {
+        "StringEqualsIfExists": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
     },
     {
       "Sid": "LambdaLogGroups",
@@ -51,20 +78,36 @@
       "Effect": "Allow",
       "Action": "logs:DescribeLogGroups",
       "Resource": "*",
-      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-2" } }
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-2"
+        }
+      }
     },
     {
       "Sid": "HttpApiCreateOnlyWhenTagged",
       "Effect": "Allow",
       "Action": "apigateway:POST",
       "Resource": "arn:aws:apigateway:us-east-2::/apis",
-      "Condition": { "StringEquals": { "aws:RequestTag/project": "studentsync" } }
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/project": "studentsync"
+        }
+      }
     },
     {
       "Sid": "HttpApiManage",
       "Effect": "Allow",
-      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE", "apigateway:TagResource", "apigateway:UntagResource"],
-      "Resource": ["arn:aws:apigateway:us-east-2::/apis/*", "arn:aws:apigateway:us-east-2::/tags/*"]
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-2::/apis/*",
+        "arn:aws:apigateway:us-east-2::/tags/*"
+      ]
     },
     {
       "Sid": "HttpApiList",
@@ -75,16 +118,30 @@
     {
       "Sid": "StudentSyncParameters",
       "Effect": "Allow",
-      "Action": ["ssm:PutParameter", "ssm:GetParameter", "ssm:GetParameters", "ssm:DeleteParameter", "ssm:AddTagsToResource", "ssm:ListTagsForResource"],
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:DeleteParameter",
+        "ssm:AddTagsToResource",
+        "ssm:ListTagsForResource"
+      ],
       "Resource": "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/studentsync/*"
     },
     {
       "Sid": "AmplifyStudentSyncApp",
       "Effect": "Allow",
       "Action": [
-        "amplify:GetApp", "amplify:UpdateApp",
-        "amplify:GetBranch", "amplify:UpdateBranch", "amplify:ListBranches", "amplify:CreateBranch",
-        "amplify:StartJob", "amplify:StopJob", "amplify:GetJob", "amplify:ListJobs"
+        "amplify:GetApp",
+        "amplify:UpdateApp",
+        "amplify:GetBranch",
+        "amplify:UpdateBranch",
+        "amplify:ListBranches",
+        "amplify:CreateBranch",
+        "amplify:StartJob",
+        "amplify:StopJob",
+        "amplify:GetJob",
+        "amplify:ListJobs"
       ],
       "Resource": [
         "arn:aws:amplify:us-east-2:ACCOUNT_ID:apps/AMPLIFY_APP_ID",
