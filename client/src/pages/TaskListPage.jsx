@@ -5,6 +5,7 @@ import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
 import { formatDateTime, itemColor, PRIORITY_LABELS } from "../lib/format.js";
+import { taskPath } from "../lib/paths.js";
 
 export default function TaskListPage() {
   // The API returns unfinished assignments highest priority first, then by due date.
@@ -39,7 +40,7 @@ export default function TaskListPage() {
                 <ul className="item-list">
                   {group.map((a) => (
                     <li key={a.assignment_id}>
-                      <Link to={`/tasks/${a.assignment_id}`} className="item" style={{ "--item-color": itemColor(a) }}>
+                      <Link to={taskPath(a.assignment_id)} className="item" style={{ "--item-color": itemColor(a) }}>
                         <span className="item-main">
                           <span className="item-title">{a.title}</span>
                           <span className="item-meta">

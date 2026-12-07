@@ -7,6 +7,7 @@ import { api } from "../lib/api.js";
 import { toCalendarEvents } from "../lib/recurrence.js";
 import { ErrorMessage, Loading } from "./Status.jsx";
 import { useApi } from "./useApi.js";
+import { editPath, taskPath } from "../lib/paths.js";
 
 // Shared calendar for the Monthly View and Weekly View pages.
 export default function CalendarView({ view }) {
@@ -36,7 +37,7 @@ export default function CalendarView({ view }) {
             eventClick={({ event, jsEvent }) => {
               jsEvent.preventDefault();
               const { kind, id } = event.extendedProps;
-              navigate(kind === "assignment" ? `/tasks/${id}` : `/edit/event/${id}`);
+              navigate(kind === "assignment" ? taskPath(id) : editPath("event", id));
             }}
             height="auto"
             scrollTime="08:00:00"

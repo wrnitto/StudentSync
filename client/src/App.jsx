@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 import StartPage from "./pages/StartPage.jsx";
@@ -13,6 +13,7 @@ import CompletedWorkPage from "./pages/CompletedWorkPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import MonthlyViewPage from "./pages/MonthlyViewPage.jsx";
 import WeeklyViewPage from "./pages/WeeklyViewPage.jsx";
+import { editPath, taskPath } from "./lib/paths.js";
 
 // Routes map 1:1 to the hand-drawn site map (see client/README.md).
 export default function App() {
@@ -25,10 +26,12 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/add" element={<AddItemPage />} />
-          <Route path="/edit/:kind/:id" element={<EditItemPage />} />
+          <Route path="/edit" element={<EditItemPage />} />
+          <Route path="/edit/:kind/:id" element={<LegacyEditRedirect />} />
           <Route path="/tasks" element={<TaskListPage />} />
           <Route path="/tasks/completed" element={<CompletedWorkPage />} />
-          <Route path="/tasks/:id" element={<TaskDetailsPage />} />
+          <Route path="/tasks/details" element={<TaskDetailsPage />} />
+          <Route path="/tasks/:id" element={<LegacyTaskRedirect />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/calendar/monthly" element={<MonthlyViewPage />} />
           <Route path="/calendar/weekly" element={<WeeklyViewPage />} />
@@ -37,4 +40,14 @@ export default function App() {
       </Route>
     </Routes>
   );
+}
+
+function LegacyTaskRedirect() {
+  const { id } = useParams();
+  return <Navigate to={taskPath(id)} replace />;
+}
+
+function LegacyEditRedirect() {
+  const { kind, id } = useParams();
+  return <Navigate to={editPath(kind, id)} replace />;
 }

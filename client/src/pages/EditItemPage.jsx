@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import ItemForm from "../components/ItemForm.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
+import { taskPath } from "../lib/paths.js";
 
 export default function EditItemPage() {
-  const { kind, id } = useParams();
+  const [params] = useSearchParams();
+  const kind = params.get("kind");
+  const id = params.get("id");
   const navigate = useNavigate();
   const [deleteError, setDeleteError] = useState(null);
   const valid = kind === "assignment" || kind === "event";
@@ -50,7 +53,7 @@ export default function EditItemPage() {
             item={item}
             courses={courses}
             submitLabel="Save Changes"
-            onSaved={() => navigate(kind === "assignment" ? `/tasks/${id}` : "/calendar/weekly")}
+            onSaved={() => navigate(kind === "assignment" ? taskPath(id) : "/calendar/weekly")}
           />
           <ErrorMessage error={deleteError} />
           <button type="button" className="btn btn-danger btn-block" onClick={onDelete}>

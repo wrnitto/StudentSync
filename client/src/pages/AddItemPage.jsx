@@ -5,6 +5,7 @@ import PageTitle from "../components/PageTitle.jsx";
 import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
+import { editPath, taskPath } from "../lib/paths.js";
 
 export default function AddItemPage() {
   const [params, setParams] = useSearchParams();
@@ -36,11 +37,11 @@ export default function AddItemPage() {
         <div className="alert alert-success" role="status">
           <strong>{saved.title}</strong> was saved.
           <div className="button-row">
-            <Link to={`/edit/${savedKind}/${savedId}`} className="btn">
+            <Link to={editPath(savedKind, savedId)} className="btn">
               Edit Item
             </Link>
             {savedKind === "assignment" ? (
-              <Link to={`/tasks/${savedId}`} className="btn">
+              <Link to={taskPath(savedId)} className="btn">
                 View Details
               </Link>
             ) : (

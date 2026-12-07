@@ -4,6 +4,7 @@ import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
 import { formatDateTime, itemColor } from "../lib/format.js";
+import { taskPath } from "../lib/paths.js";
 
 export default function CompletedWorkPage() {
   const { data: assignments, error, loading } = useApi(() => api.listAssignments("completed"));
@@ -25,7 +26,7 @@ export default function CompletedWorkPage() {
           <ul className="item-list card">
             {assignments.map((a) => (
               <li key={a.assignment_id}>
-                <Link to={`/tasks/${a.assignment_id}`} className="item completed" style={{ "--item-color": itemColor(a) }}>
+                <Link to={taskPath(a.assignment_id)} className="item completed" style={{ "--item-color": itemColor(a) }}>
                   <span className="item-main">
                     <span className="item-title">✓ {a.title}</span>
                     <span className="item-meta">

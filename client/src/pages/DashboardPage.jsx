@@ -7,6 +7,7 @@ import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { eventTypeLabel, formatDateTime, formatTime, itemColor, REMINDER_TYPE_LABELS } from "../lib/format.js";
 import { eventOccurrences } from "../lib/recurrence.js";
+import { editPath, taskPath } from "../lib/paths.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -72,7 +73,7 @@ export default function DashboardPage() {
               <ul className="item-list">
                 {upcoming.map((a) => (
                   <li key={a.assignment_id}>
-                    <Link to={`/tasks/${a.assignment_id}`} className="item" style={{ "--item-color": itemColor(a) }}>
+                    <Link to={taskPath(a.assignment_id)} className="item" style={{ "--item-color": itemColor(a) }}>
                       <span className="item-main">
                         <span className="item-title">{a.title}</span>
                         <span className="item-meta">
@@ -95,7 +96,7 @@ export default function DashboardPage() {
               <ul className="item-list">
                 {occurrences.map(({ event, start, end }) => (
                   <li key={`${event.event_id}-${start.toISOString()}`}>
-                    <Link to={`/edit/event/${event.event_id}`} className="item" style={{ "--item-color": itemColor(event) }}>
+                    <Link to={editPath("event", event.event_id)} className="item" style={{ "--item-color": itemColor(event) }}>
                       <span className="item-main">
                         <span className="item-title">{event.title}</span>
                         <span className="item-meta">
@@ -117,7 +118,7 @@ export default function DashboardPage() {
               <ul className="item-list">
                 {reminders.map((r) => (
                   <li key={r.reminder_id}>
-                    <Link to={`/tasks/${r.assignment.assignment_id}`} className="item" style={{ "--item-color": itemColor(r.assignment) }}>
+                    <Link to={taskPath(r.assignment.assignment_id)} className="item" style={{ "--item-color": itemColor(r.assignment) }}>
                       <span className="item-main">
                         <span className="item-title">{r.assignment.title}</span>
                         <span className="item-meta">

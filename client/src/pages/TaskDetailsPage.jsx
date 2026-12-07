@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Field from "../components/Field.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import PriorityBars from "../components/PriorityBars.jsx";
@@ -7,9 +7,11 @@ import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
 import { formatDateTime, itemColor, PRIORITY_LABELS, REMINDER_TYPE_LABELS } from "../lib/format.js";
+import { editPath } from "../lib/paths.js";
 
 export default function TaskDetailsPage() {
-  const { id } = useParams();
+  const [params] = useSearchParams();
+  const id = params.get("id");
   const { data: a, error, loading, reload } = useApi(() => api.getAssignment(id), [id]);
   const [completing, setCompleting] = useState(false);
   const [notes, setNotes] = useState("");
@@ -118,7 +120,7 @@ export default function TaskDetailsPage() {
             </form>
           ) : (
             <div className="button-row">
-              <Link to={`/edit/assignment/${a.assignment_id}`} className="btn btn-primary">
+              <Link to={editPath("assignment", a.assignment_id)} className="btn btn-primary">
                 Edit Item
               </Link>
               {!a.is_completed && (
