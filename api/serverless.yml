@@ -57,3 +57,11 @@ functions:
     handler: src/lambda.handler
     events:
       - httpApi: "*"
+
+resources:
+  extensions:
+    HttpApiStage:
+      Properties:
+        DefaultRouteSettings:
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 10
