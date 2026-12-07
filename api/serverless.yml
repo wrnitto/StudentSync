@@ -20,8 +20,6 @@ provider:
     role: arn:aws:iam::${aws:accountId}:role/studentsync-api-lambda-role
   tags:
     project: studentsync
-  stackTags:
-    project: studentsync
   environment:
     NODE_OPTIONS: --enable-source-maps
     SUPABASE_URL: ${ssm:/studentsync/${sls:stage}/SUPABASE_URL}
@@ -30,7 +28,7 @@ provider:
     CLIENT_ORIGIN: ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
     API_KEY: ${ssm:/studentsync/${sls:stage}/API_KEY}
   httpApi:
-    useProviderTags: true
+    useProviderTags: false
     cors:
       allowedOrigins:
         - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
@@ -60,8 +58,13 @@ functions:
 
 resources:
   extensions:
+    HttpApi:
+      Properties:
+        Tags:
+          project: studentsync
     HttpApiStage:
       Properties:
+        Tags: null
         DefaultRouteSettings:
           ThrottlingBurstLimit: 20
           ThrottlingRateLimit: 10
