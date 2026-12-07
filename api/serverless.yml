@@ -20,6 +20,8 @@ provider:
     role: arn:aws:iam::${aws:accountId}:role/studentsync-api-lambda-role
   tags:
     project: studentsync
+  stackTags:
+    project: studentsync
   environment:
     NODE_OPTIONS: --enable-source-maps
     SUPABASE_URL: ${ssm:/studentsync/${sls:stage}/SUPABASE_URL}
@@ -27,22 +29,6 @@ provider:
     SUPABASE_ANON_KEY: ${ssm:/studentsync/${sls:stage}/SUPABASE_ANON_KEY}
     CLIENT_ORIGIN: ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
     API_KEY: ${ssm:/studentsync/${sls:stage}/API_KEY}
-  httpApi:
-    useProviderTags: false
-    cors:
-      allowedOrigins:
-        - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
-      allowedHeaders:
-        - Content-Type
-        - Authorization
-        - x-api-key
-      allowedMethods:
-        - GET
-        - POST
-        - PATCH
-        - DELETE
-        - OPTIONS
-      maxAge: 3600
 
 package:
   patterns:
@@ -53,18 +39,49 @@ package:
 functions:
   api:
     handler: src/lambda.handler
-    events:
-      - httpApi: "*"
 
+# The HTTP API is quick-created from the Lambda (Target), so API Gateway creates the $default
+# route, integration and stage itself. A CloudFormation-managed stage needs apigateway:TagResource,
+# which IAM cannot grant.
 resources:
-  extensions:
+  Resources:
     HttpApi:
+      Type: AWS::ApiGatewayV2::Api
       Properties:
+        Name: ${sls:stage}-${self:service}
+        ProtocolType: HTTP
+        Target: !GetAtt ApiLambdaFunction.Arn
+        CorsConfiguration:
+          AllowOrigins:
+            - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
+          AllowHeaders:
+            - Content-Type
+            - Authorization
+            - x-api-key
+          AllowMethods:
+            - GET
+            - POST
+            - PATCH
+            - DELETE
+            - OPTIONS
+          MaxAge: 3600
         Tags:
           project: studentsync
-    HttpApiStage:
+    HttpApiThrottling:
+      Type: AWS::ApiGatewayV2::ApiGatewayManagedOverrides
       Properties:
-        Tags: null
-        DefaultRouteSettings:
-          ThrottlingBurstLimit: 20
-          ThrottlingRateLimit: 10
+        ApiId: !Ref HttpApi
+        Stage:
+          DefaultRouteSettings:
+            ThrottlingBurstLimit: 20
+            ThrottlingRateLimit: 10
+    HttpApiInvokePermission:
+      Type: AWS::Lambda::Permission
+      Properties:
+        Action: lambda:InvokeFunction
+        FunctionName: !GetAtt ApiLambdaFunction.Arn
+        Principal: apigateway.amazonaws.com
+        SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*
+  Outputs:
+    HttpApiUrl:
+      Value: !GetAtt HttpApi.ApiEndpoint
