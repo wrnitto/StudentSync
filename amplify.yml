@@ -1,5 +1,5 @@
-# AWS Amplify Hosting build for the React/Vite client in client/.
-# Set VITE_API_URL (API Gateway URL) and VITE_API_KEY in Amplify -> Environment variables.
+# Build settings for classic AWS Amplify Hosting. The live app uses Amplify Gen 3, which reads
+# its build settings from the console (root client, npm ci, npm run build, output dist) instead.
 version: 1
 applications:
   - appRoot: client

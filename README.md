@@ -2,7 +2,66 @@
 
 StudentSync is a **mobile-first web application that helps college students organize schoolwork and personal responsibilities in one place.** The selected user stories cover managing assignments and events with dates and times, email/password accounts, course colors, importance ratings, conflict detection before saving timed events, weekly and monthly calendar views, completing tasks, and deadline and follow-up reminders (see [`docs/PRD.md`](docs/PRD.md)).
 
-## Current stage: Prototype 2 (working local prototype)
+## Current stage: Prototype 3 (deployed on AWS)
+
+**Live app:** https://studentsync.amplify.app (public start page; private pages require login)
+**Live API:** https://onqm2eonc9.execute-api.us-east-2.amazonaws.com (every request needs the `x-api-key` header)
+
+Prototype 3 deploys the Prototype 2 app to AWS (region `us-east-2`) against the same Supabase project, database, accounts and seed data.
+
+| Part | Where it runs |
+|---|---|
+| Client (`client/`) | AWS Amplify Hosting (Gen 3), built from this repo's `client/` folder with `npm ci` and `npm run build` |
+| API (`api/`) | The same Express app wrapped by `serverless-http` ([`api/src/lambda.js`](api/src/lambda.js)) on AWS Lambda (Node.js 20) behind an API Gateway HTTP API, deployed with Serverless Framework v3 ([`api/serverless.yml`](api/serverless.yml)) |
+| Database and auth | The existing Supabase project, reached only by the API |
+| Secrets | SSM Parameter Store under `/studentsync/prod/` (service-role and anon keys as SecureStrings). They never reach the browser or GitHub |
+| AWS permissions | A scoped deploy role and a pre-created Lambda role ([`deploy/aws/`](deploy/aws)). No `AdministratorAccess` |
+
+### What the app does
+
+- Create an account, log in and log out (Supabase Auth through the API).
+- **Dashboard:** quick add, upcoming assignments, events this week and upcoming reminders.
+- **Task List:** open assignments grouped by importance, with course colors; mark work complete with notes; see completed work.
+- **Calendar:** weekly and monthly views of assignments and events, with a course legend.
+- Add, edit and delete assignments and events, create courses on the fly, set deadline and follow-up reminders, and get a conflict warning before saving overlapping timed events.
+- Each student only sees and changes their own data. The API scopes every query to the logged-in student, and Supabase RLS blocks direct table access.
+
+### Demo users
+
+All demo data is fake. Password for every demo user: `StudentSync123!`
+
+| Email | Data |
+|---|---|
+| `maya.johnson@example.com` | 3 courses with assignments, events and reminders (best for a demo) |
+| `carlos.rivera@example.com` | 1 course |
+| `priya.patel@example.com` | 1 course |
+
+You can also create your own account from the start page.
+
+### How it was tested (Prototype 3)
+
+- `BASE_URL=<API URL> AUTH=<API key> bash tests/smoke.sh` against the live API: 37/37 checks pass.
+- Browser suite against the live site: 20/20 checks pass (sign-up, login, CRUD, calendar views, reminders, logout).
+- User isolation: one demo student gets 404 when reading, editing or deleting another student's records; missing or invalid tokens get 401.
+- The browser only contacts the Amplify site and the API Gateway URL, never Supabase.
+- CORS allows only `https://studentsync.amplify.app`; API Gateway throttles to 10 requests/second (burst 20).
+
+### Deploying
+
+1. One-time AWS setup (account owner): run `bash deploy/aws/setup-deployer.sh <email>` in CloudShell (`us-east-2`). It creates the Lambda role `studentsync-api-lambda-role`, the deploy policy and role, a budget alert, and prints 12-hour deploy credentials.
+2. Store the server-side values in SSM: `/studentsync/prod/SUPABASE_URL`, `CLIENT_ORIGIN` (String) and `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `API_KEY` (SecureString).
+3. Deploy the API: `cd api && npm ci && npx serverless@3 deploy --stage prod`. The output prints the API URL.
+4. In Amplify (app `studentsync`), set `VITE_API_URL` (API URL) and `VITE_API_KEY` (same value as `API_KEY`), then redeploy. Pushing to the connected branch also redeploys.
+
+### Known limitations
+
+- `VITE_API_KEY` is built into the public JavaScript bundle, so it only stops casual direct API use. Student data is protected by the login token, not by this key.
+- Amplify Gen 3 has no rewrite rules, so the build writes a copy of `index.html` for every client route ([`client/scripts/spa-fallback.mjs`](client/scripts/spa-fallback.mjs)). Pages that need an ID use query addresses (`/tasks/details?id=…`, `/edit?kind=…&id=…`) so they reload correctly. Old `/tasks/<id>` links only work inside the running app.
+- Reminders are shown in the app; no emails or push notifications are sent.
+- The API key and AWS credentials are rotated manually; there is no CI/CD pipeline for the API.
+- The first request after a period of no traffic is slower while Lambda starts.
+
+## Previous stage: Prototype 2 (working local prototype)
 
 Prototype 2 turns the scaffold into a working, mobile-first app that runs locally:
 
@@ -40,7 +99,8 @@ StudentSync/
 ├── client/          # Front-end application (React + Vite). Placeholder in Prototype 1, working in Prototype 2
 ├── api/             # Back-end REST API (Node.js + Express + Supabase). Placeholder in Prototype 1, working in Prototype 2
 ├── db/              # Prototype 2 SQL: 01_schema.sql, 02_seed.sql, 03_policies.sql (run in order)
-├── tests/           # Prototype 2 API smoke test (smoke.sh)
+├── tests/           # API smoke test (smoke.sh); set BASE_URL and AUTH to test the live API
+├── deploy/aws/      # Prototype 3 IAM policies and deployer setup script
 ├── database/        # Database schema, migrations, and seed data (proposed: PostgreSQL)
 │   ├── migrations/  # Numbered SQL migrations (added in later prototypes)
 │   └── seeds/       # Demo/sample data (added in later prototypes)
