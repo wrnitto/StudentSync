@@ -102,8 +102,7 @@
         "apigateway:GET",
         "apigateway:POST",
         "apigateway:PATCH",
-        "apigateway:DELETE",
-        "apigateway:TagResource"
+        "apigateway:DELETE"
       ],
       "Resource": [
         "arn:aws:apigateway:us-east-2::/apis/*",
