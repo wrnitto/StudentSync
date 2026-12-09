@@ -52,8 +52,7 @@ resources:
         ProtocolType: HTTP
         Target: !GetAtt ApiLambdaFunction.Arn
         CorsConfiguration:
-          AllowOrigins:
-            - ${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}
+          AllowOrigins: !Split [",", "${ssm:/studentsync/${sls:stage}/CLIENT_ORIGIN}"]
           AllowHeaders:
             - Content-Type
             - Authorization
