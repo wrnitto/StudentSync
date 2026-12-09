@@ -41,8 +41,10 @@ You can also create your own account from the start page.
 
 ### How it was tested (Prototype 3)
 
-- `BASE_URL=<API URL> AUTH=<API key> bash tests/smoke.sh` against the live API: 37/37 checks pass.
-- Browser suite against the live site: 20/20 checks pass (sign-up, login, CRUD, calendar views, reminders, logout).
+- `BASE_URL=<API URL> AUTH=<API key> bash tests/smoke.sh` against the live API: 50/50 checks pass (adds Spec 3 checks: special-character password, course description and edit, Mark for Review only on completed work, monthly repeat).
+- Specification 3 browser suite on the live site: 18/18 pass (Quick Add pop-ups, three-item Dashboard previews, Course Management, direct Complete/Edit on the Task List, Mark for Review, Weekly-first Calendar, Monthly date pop-up, overlap warning, repeat dropdown, student isolation and logout).
+- Prototype 2 regression browser suite on the live site: 21/21 pass (sign-up, login, CRUD, calendar views, reminders, logout).
+- A monthly event at 11:30 PM stays on the same date after the March daylight-saving change.
 - User isolation: one demo student gets 404 when reading, editing or deleting another student's records; missing or invalid tokens get 401.
 - The browser only contacts the Amplify site and the API Gateway URL, never Supabase.
 - CORS allows only `https://studentsync.amplify.app`; API Gateway throttles to 10 requests/second (burst 20).
@@ -61,7 +63,7 @@ To shut everything down after grading, follow [`deploy/aws/TEARDOWN.md`](deploy/
 - `VITE_API_KEY` is built into the public JavaScript bundle, so it only stops casual direct API use. Student data is protected by the login token, not by this key.
 - Amplify Gen 3 has no rewrite rules, so the build writes a copy of `index.html` for every client route ([`client/scripts/spa-fallback.mjs`](client/scripts/spa-fallback.mjs)). Edit Item uses a query address (`/edit?kind=…&id=…`) so it reloads correctly. The separate Task Details page was removed by Specification 3; old `/tasks/details?id=…` links open Edit Item instead.
 - Reminders are shown in the app; no emails or push notifications are sent.
-- Overlap warnings do not block saving (Specification 3 leaves blocking to the builder). Monthly repeats skip months without that day (e.g. the 31st).
+- Overlap warnings do not block saving (Specification 3 leaves blocking to the builder). Monthly repeats skip months without that day (e.g. the 31st). The API checks monthly overlaps in `APP_TIME_ZONE` (default `America/Los_Angeles`), so students in another time zone may see a monthly overlap without a warning.
 - When a deadline moves inside the 24-hour window, the automatic reminder is not recreated, because its time would already have passed.
 - The API key and AWS credentials are rotated manually; there is no CI/CD pipeline for the API.
 - The first request after a period of no traffic is slower while Lambda starts.
