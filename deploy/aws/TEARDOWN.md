@@ -17,7 +17,7 @@ aws cloudformation wait stack-delete-complete --stack-name studentsync-api-prod
 
 # 2. Frontend: delete the Amplify Gen 3 app (environments and deployments go with it).
 aws amplifygen3 app delete --app studentsync --yes
-aws logs describe-log-groups --log-group-name-prefix /aws/amplifygen3/studentsync \
+aws logs describe-log-groups --log-group-name-prefix /aws/amplifygen3/studentsync/ \
   --query 'logGroups[].logGroupName' --output text | tr '\t' '\n' | grep . |
   xargs -r -n1 aws logs delete-log-group --log-group-name
 
@@ -46,14 +46,14 @@ If a step reports that a resource doesn't exist (for example a role you created 
 
 ```bash
 aws cloudformation list-stacks --query "StackSummaries[?starts_with(StackName,'studentsync') && StackStatus!='DELETE_COMPLETE'].StackName"
-aws s3api list-buckets --query "Buckets[?starts_with(Name,'studentsync')].Name"
+aws s3api list-buckets --query "Buckets[?starts_with(Name,'studentsync-api-prod-')].Name"
 aws lambda list-functions --query "Functions[?starts_with(FunctionName,'studentsync')].FunctionName"
 aws apigatewayv2 get-apis --query "Items[?contains(Name,'studentsync')].Name"
 aws ssm get-parameters-by-path --path /studentsync --recursive --query "Parameters[].Name"
 aws logs describe-log-groups --log-group-name-prefix /aws/lambda/studentsync --query "logGroups[].logGroupName"
 ```
 
-Each command should print `[]`. Delete any leftover `studentsync-api-*` S3 bucket (empty it first with `aws s3 rm s3://<name> --recursive`, then `aws s3 rb s3://<name>`).
+Each command should print `[]`. Delete any leftover `studentsync-api-prod-serverlessdeploymentbucket-*` S3 bucket in us-east-2 (empty it first with `aws s3 rm s3://<name> --recursive`, then `aws s3 rb s3://<name>`).
 
 ## Optional
 
