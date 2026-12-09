@@ -60,6 +60,18 @@ router.patch(
       await supabase.from("course").select("color").eq("course_id", id).eq("student_id", req.studentId).maybeSingle(),
     );
     if (!before) throw notFound("Course");
+    // Events save their course's color when created; keep those in step with the new course color.
+    // Recolor events first so a failed course update can be retried without leaving events behind.
+    if (body.color && body.color.toUpperCase() !== before.color.toUpperCase()) {
+      check(
+        await supabase
+          .from("event")
+          .update({ color: body.color })
+          .eq("course_id", id)
+          .eq("student_id", req.studentId)
+          .ilike("color", before.color),
+      );
+    }
     const data = check(
       await supabase
         .from("course")
@@ -70,17 +82,6 @@ router.patch(
         .maybeSingle(),
     );
     if (!data) throw notFound("Course");
-    // Events save their course's color when created; keep those in step with the new course color.
-    if (body.color && body.color.toUpperCase() !== before.color.toUpperCase()) {
-      check(
-        await supabase
-          .from("event")
-          .update({ color: data.color })
-          .eq("course_id", id)
-          .eq("student_id", req.studentId)
-          .ilike("color", before.color),
-      );
-    }
     res.json(data);
   }),
 );
