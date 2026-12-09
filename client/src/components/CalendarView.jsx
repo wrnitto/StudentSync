@@ -142,7 +142,8 @@ export default function CalendarView({ view }) {
               jsEvent.preventDefault();
               const { kind, id } = event.extendedProps;
               if (!isWeek) {
-                setDay(event.start);
+                const cell = jsEvent.target.closest("[data-date]")?.dataset.date;
+                setDay(cell ? new Date(`${cell}T00:00:00`) : event.start);
                 return;
               }
               navigate(editPath(kind, id));
