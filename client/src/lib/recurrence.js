@@ -49,6 +49,13 @@ export function eventOccurrences(event, from, to) {
   return result;
 }
 
+// Offset-free local time, so the calendar's monthly rrule keeps the same local day and time across DST.
+function localIso(value) {
+  const d = new Date(value);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 // FullCalendar event objects for assignments (due dates) and events.
 export function toCalendarEvents(assignments, events) {
   const assignmentEvents = assignments.map((a) => ({
@@ -73,7 +80,10 @@ export function toCalendarEvents(assignments, events) {
     if (!e.recurrence_rule) return { ...base, start: e.start_at, end: e.end_at };
     return {
       ...base,
-      rrule: { freq: RRULE_FREQ[e.recurrence_rule], dtstart: e.start_at },
+      rrule: {
+        freq: RRULE_FREQ[e.recurrence_rule],
+        dtstart: e.recurrence_rule === "FREQ=MONTHLY" ? localIso(e.start_at) : e.start_at,
+      },
       duration: new Date(e.end_at) - new Date(e.start_at),
     };
   });
