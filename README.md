@@ -53,6 +53,8 @@ You can also create your own account from the start page.
 3. Deploy the API: `cd api && npm ci && npx serverless@3 deploy --stage prod`. The output prints the API URL.
 4. In Amplify (app `studentsync`), set `VITE_API_URL` (API URL) and `VITE_API_KEY` (same value as `API_KEY`), then redeploy. Pushing to the connected branch also redeploys.
 
+To shut everything down after grading, follow [`deploy/aws/TEARDOWN.md`](deploy/aws/TEARDOWN.md).
+
 ### Known limitations
 
 - `VITE_API_KEY` is built into the public JavaScript bundle, so it only stops casual direct API use. Student data is protected by the login token, not by this key.
