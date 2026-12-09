@@ -23,16 +23,16 @@ alter table public.event
   add constraint event_recurrence_rule_check
   check (recurrence_rule is null or recurrence_rule in ('', 'FREQ=DAILY', 'FREQ=WEEKLY', 'FREQ=MONTHLY'));
 
--- Materials descriptions for the demo courses (only if still empty).
+-- Materials descriptions for the seeded demo courses only (02_seed.sql IDs), if still empty.
 update public.course set description = 'Textbook: Software Engineering (Sommerville, 10th ed.); laptop with Node 20 and Git.'
-  where course_name = 'CSCI 430 Software Engineering' and description is null;
+  where course_id = 'c0000000-0000-4000-8000-000000000001' and description is null;
 update public.course set description = 'They Say / I Say (5th ed.); printed drafts for peer review.'
-  where course_name = 'ENGL 130 Academic Writing' and description is null;
+  where course_id = 'c0000000-0000-4000-8000-000000000003' and description is null;
 update public.course set description = 'Scientific calculator; course reader from the bookstore.'
-  where course_name = 'MATH 350 Probability' and description is null;
+  where course_id = 'c0000000-0000-4000-8000-000000000002' and description is null;
 update public.course set description = 'Lab manual and safety goggles; Campbell Biology (12th ed.).'
-  where course_name = 'BIOL 101 Introductory Biology' and description is null;
+  where course_id = 'c0000000-0000-4000-8000-000000000004' and description is null;
 update public.course set description = 'The American Yawp (online); notebook for primary-source notes.'
-  where course_name = 'HIST 201 United States History' and description is null;
+  where course_id = 'c0000000-0000-4000-8000-000000000005' and description is null;
 
 notify pgrst, 'reload schema';
