@@ -14,7 +14,11 @@ const Credentials = z.object({
 });
 const Registration = z.object({
   email,
-  password: z.string().min(6, "Password must be at least 6 characters").max(72),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters")
+    .max(72)
+    .regex(/[^A-Za-z0-9]/, "Password must include at least one special character"),
   display_name: z.string().trim().max(100).optional().nullable(),
 });
 

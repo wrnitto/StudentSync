@@ -122,7 +122,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [Courses]
-      summary: Create a course with a color
+      summary: Create a course with a color and optional required-materials description
       requestBody:
         required: true
         content:
@@ -136,6 +136,35 @@ paths:
               schema: { $ref: "#/components/schemas/Course" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/courses/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Courses]
+      summary: Change a course's name, color or materials description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CourseUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Course" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Courses]
+      summary: Delete a course that no assignment or event uses
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /api/assignments:
     get:
@@ -512,7 +541,12 @@ components:
       required: [email, password]
       properties:
         email: { type: string, format: email }
-        password: { type: string, minLength: 6, maxLength: 72 }
+        password:
+          type: string
+          minLength: 6
+          maxLength: 72
+          pattern: "[^A-Za-z0-9]"
+          description: Must include at least one special character
         display_name: { type: string, nullable: true, maxLength: 100 }
     Session:
       type: object
@@ -546,12 +580,21 @@ components:
         student_id: { type: string, format: uuid }
         course_name: { type: string }
         color: { $ref: "#/components/schemas/Color" }
+        description: { type: string, nullable: true, description: Required materials or class notes }
     NewCourse:
       type: object
       required: [course_name, color]
       properties:
         course_name: { type: string, maxLength: 100 }
         color: { $ref: "#/components/schemas/Color" }
+        description: { type: string, nullable: true, maxLength: 2000 }
+    CourseUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        course_name: { type: string, maxLength: 100 }
+        color: { $ref: "#/components/schemas/Color" }
+        description: { type: string, nullable: true, maxLength: 2000 }
 
     Priority:
       type: integer
@@ -570,6 +613,7 @@ components:
         is_completed: { type: boolean }
         completed_at: { type: string, format: date-time, nullable: true }
         completion_notes: { type: string, nullable: true }
+        marked_for_review: { type: boolean, description: Review flag for completed work (default false) }
         course: { $ref: "#/components/schemas/CourseSummary" }
     AssignmentDetail:
       allOf:
@@ -602,6 +646,7 @@ components:
         description: { type: string, nullable: true, maxLength: 2000 }
         priority: { $ref: "#/components/schemas/Priority" }
         completion_notes: { type: string, nullable: true, maxLength: 2000 }
+        marked_for_review: { type: boolean, description: Only allowed on completed assignments }
 
     EventType:
       type: string
@@ -609,7 +654,7 @@ components:
     RecurrenceRule:
       type: string
       nullable: true
-      enum: [FREQ=DAILY, FREQ=WEEKLY, null]
+      enum: [FREQ=DAILY, FREQ=WEEKLY, FREQ=MONTHLY, null]
       description: null for a one-time event
     Event:
       type: object

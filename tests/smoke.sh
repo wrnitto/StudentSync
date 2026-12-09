@@ -52,10 +52,22 @@ request POST /api/auth/login "{\"email\":\"$SMOKE_EMAIL\",\"password\":\"$SMOKE_
 expect 200 "POST /api/auth/login"
 TOKEN="$(json "d['access_token']")"
 request GET /api/auth/me;                             expect 200 "GET /api/auth/me"
+request POST /api/auth/register '{"email":"smoke-nospecial@example.com","password":"abcdef1"}'
+expect 400 "POST /api/auth/register password without special character"
 
 # --- Reads -----------------------------------------------------------------
 request GET /api/courses;                             expect 200 "GET /api/courses"
 COURSE_ID="$(json "d[0]['course_id'] if d else ''")"
+[[ "$(json "all('description' in c for c in d)")" == "True" ]] \
+  && pass "courses include materials description" || fail "courses missing description"
+request POST /api/courses '{"course_name":"Smoke 101","color":"#123ABC","description":"Smoke textbook"}'
+expect 201 "POST /api/courses with description"
+SMOKE_COURSE_ID="$(json "d['course_id']")"
+[[ "$(json "d['description']")" == "Smoke textbook" ]] && pass "course description saved" || fail "course description not saved"
+request PATCH "/api/courses/$SMOKE_COURSE_ID" '{"description":"Updated notes"}'
+expect 200 "PATCH /api/courses/:id"
+request PATCH "/api/courses/$SMOKE_COURSE_ID" '{"color":"blue"}'
+expect 400 "PATCH /api/courses/:id invalid color"
 request GET "/api/assignments?status=open";           expect 200 "GET /api/assignments?status=open"
 [[ "$(json "all(d[i]['priority'] >= d[i+1]['priority'] for i in range(len(d)-1))")" == "True" ]] \
   && pass "open assignments ordered by priority (high first)" || fail "open assignments not ordered by priority"
@@ -81,6 +93,9 @@ request GET "/api/assignments/00000000-0000-4000-8000-000000000000"
 expect 404 "GET /api/assignments/:id unknown"
 request PATCH "/api/assignments/$ASSIGNMENT_ID" '{"priority":1}'
 expect 200 "PATCH /api/assignments/:id"
+[[ "$(json "d['marked_for_review']")" == "False" ]] && pass "marked_for_review defaults to false" || fail "marked_for_review default wrong"
+request PATCH "/api/assignments/$ASSIGNMENT_ID" '{"marked_for_review":true}'
+expect 400 "PATCH open assignment marked_for_review"
 request POST "/api/assignments/$ASSIGNMENT_ID/reminders" "{\"scheduled_at\":\"$(iso 24)\"}"
 expect 201 "POST /api/assignments/:id/reminders"
 REMINDER_ID="$(json "d['reminder_id']")"
@@ -94,6 +109,9 @@ expect 200 "POST /api/assignments/:id/complete"
   && pass "pending reminders cancelled on completion" || fail "pending reminders not cancelled"
 request POST "/api/assignments/$ASSIGNMENT_ID/complete" '{}'
 expect 409 "POST /api/assignments/:id/complete twice"
+request PATCH "/api/assignments/$ASSIGNMENT_ID" '{"marked_for_review":true}'
+expect 200 "PATCH completed assignment marked_for_review"
+[[ "$(json "d['marked_for_review']")" == "True" ]] && pass "review flag saved" || fail "review flag not saved"
 
 # --- Event write flow and conflict check -----------------------------------
 START="$(iso 300)"; END="$(iso 301)"
@@ -109,11 +127,16 @@ expect 200 "POST /api/events/check-conflicts"
 request GET "/api/events/$EVENT_ID";                  expect 200 "GET /api/events/:id"
 request PATCH "/api/events/$EVENT_ID" '{"recurrence_rule":"FREQ=WEEKLY"}'
 expect 200 "PATCH /api/events/:id"
+request PATCH "/api/events/$EVENT_ID" '{"recurrence_rule":"FREQ=MONTHLY"}'
+expect 200 "PATCH /api/events/:id monthly repeat"
+request PATCH "/api/events/$EVENT_ID" '{"recurrence_rule":"FREQ=YEARLY"}'
+expect 400 "PATCH /api/events/:id unsupported repeat"
 
 # --- Cleanup ---------------------------------------------------------------
 request DELETE "/api/events/$EVENT_ID";               expect 204 "DELETE /api/events/:id"
 request DELETE "/api/assignments/$ASSIGNMENT_ID";     expect 204 "DELETE /api/assignments/:id"
 request GET "/api/assignments/$ASSIGNMENT_ID";        expect 404 "GET deleted assignment"
+request DELETE "/api/courses/$SMOKE_COURSE_ID";       expect 204 "DELETE /api/courses/:id"
 request POST /api/auth/logout;                        expect 204 "POST /api/auth/logout"
 
 echo "All $PASSED checks passed against $BASE_URL"

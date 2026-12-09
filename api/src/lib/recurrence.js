@@ -1,5 +1,5 @@
-// Recurrence rules supported by StudentSync: null (one-time), FREQ=DAILY, FREQ=WEEKLY.
-export const RECURRENCE_RULES = ["FREQ=DAILY", "FREQ=WEEKLY"];
+// Recurrence rules supported by StudentSync: null (one-time), FREQ=DAILY, FREQ=WEEKLY, FREQ=MONTHLY.
+export const RECURRENCE_RULES = ["FREQ=DAILY", "FREQ=WEEKLY", "FREQ=MONTHLY"];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STEP_MS = { "FREQ=DAILY": DAY_MS, "FREQ=WEEKLY": 7 * DAY_MS };
@@ -7,19 +7,36 @@ const STEP_MS = { "FREQ=DAILY": DAY_MS, "FREQ=WEEKLY": 7 * DAY_MS };
 // How far ahead a repeating event is checked for conflicts.
 export const CONFLICT_HORIZON_DAYS = 180;
 
+// Start (ms) of the k-th occurrence, or null when that month has no such day (e.g. the 31st),
+// matching the calendar's rrule.
+export function occurrenceStart(start, rule, k) {
+  if (STEP_MS[rule]) return start + k * STEP_MS[rule];
+  const d = new Date(start);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + k);
+  const monthDays = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  if (day > monthDays) return null;
+  d.setUTCDate(day);
+  return d.getTime();
+}
+
 // Returns up to `limit` occurrences ({ start, end } in ms) of an event that overlap [from, to).
 export function occurrences(event, from, to, limit = Infinity) {
   const start = new Date(event.start_at).getTime();
   const end = new Date(event.end_at).getTime();
-  const step = STEP_MS[event.recurrence_rule];
-  if (!step) return start < to && end > from ? [{ start, end }] : [];
+  const rule = event.recurrence_rule;
+  if (!RECURRENCE_RULES.includes(rule)) return start < to && end > from ? [{ start, end }] : [];
 
+  const duration = end - start;
+  // Monthly steps are at least 28 days, so this never skips an overlapping occurrence.
+  const minStep = STEP_MS[rule] ?? 28 * DAY_MS;
   const result = [];
-  let k = Math.max(0, Math.floor((from - end) / step));
-  for (; start + k * step < to && result.length < limit; k += 1) {
-    const occStart = start + k * step;
-    const occEnd = end + k * step;
-    if (occEnd > from) result.push({ start: occStart, end: occEnd });
+  for (let k = Math.max(0, Math.floor((from - end) / minStep)); result.length < limit; k += 1) {
+    const occStart = occurrenceStart(start, rule, k);
+    if (occStart === null) continue;
+    if (occStart >= to) break;
+    if (occStart + duration > from) result.push({ start: occStart, end: occStart + duration });
   }
   return result;
 }

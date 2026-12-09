@@ -20,7 +20,11 @@ const fields = {
 };
 const NewAssignment = z.object(fields);
 const AssignmentUpdate = z
-  .object({ ...fields, completion_notes: z.string().max(2000).nullable().optional() })
+  .object({
+    ...fields,
+    completion_notes: z.string().max(2000).nullable().optional(),
+    marked_for_review: z.boolean().optional(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Provide at least one field to update");
 const Completion = z.object({ completion_notes: z.string().max(2000).nullable().optional() });
@@ -101,6 +105,11 @@ router.patch(
     if (body.completion_notes !== undefined && !existing.is_completed) {
       throw new HttpError(400, "Validation failed", {
         completion_notes: ["Only completed assignments have completion notes"],
+      });
+    }
+    if (body.marked_for_review !== undefined && !existing.is_completed) {
+      throw new HttpError(400, "Validation failed", {
+        marked_for_review: ["Only completed assignments can be marked for review"],
       });
     }
     const updated = check(
