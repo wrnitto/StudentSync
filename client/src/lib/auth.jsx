@@ -41,11 +41,12 @@ export function AuthProvider({ children }) {
       login: async (credentials) => start(await api.login(credentials)),
       register: async (details) => start(await api.register(details)),
       logout: async () => {
-        try {
-          await api.logout();
-        } catch {
-          // Log out locally even if the API call fails.
-        }
+        // The request captures the token first; dropping the stored session right away means a reload
+        // during the API call is already logged out. React state clears last so the page can leave first.
+        const pending = api.logout().catch(() => {});
+        setToken(null);
+        localStorage.removeItem(STUDENT_KEY);
+        await pending;
         clear();
       },
     };
