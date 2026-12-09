@@ -7,18 +7,48 @@ const STEP_MS = { "FREQ=DAILY": DAY_MS, "FREQ=WEEKLY": 7 * DAY_MS };
 // How far ahead a repeating event is checked for conflicts.
 export const CONFLICT_HORIZON_DAYS = 180;
 
+// Monthly repeats keep the same wall-clock day and time in the students' time zone, like the calendar.
+const TIME_ZONE = process.env.APP_TIME_ZONE || "America/Los_Angeles";
+const wallFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: TIME_ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",
+  hour: "numeric", minute: "numeric", second: "numeric",
+});
+
+function wallClock(ms) {
+  const p = Object.fromEntries(wallFormat.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+  return { y: p.year, m: p.month - 1, d: p.day, h: p.hour, mi: p.minute, s: p.second };
+}
+
+// Converts wall-clock parts in TIME_ZONE back to a UTC timestamp.
+function fromWallClock(w) {
+  const asUtc = Date.UTC(w.y, w.m, w.d, w.h, w.mi, w.s);
+  const offset = (t) => {
+    const x = wallClock(t);
+    return Date.UTC(x.y, x.m, x.d, x.h, x.mi, x.s) - Math.floor(t / 1000) * 1000;
+  };
+  const first = asUtc - offset(asUtc);
+  return asUtc - offset(first);
+}
+
+const monthsBetween = (a, b) => (b.y - a.y) * 12 + (b.m - a.m);
+
 // Start (ms) of the k-th occurrence, or null when that month has no such day (e.g. the 31st),
 // matching the calendar's rrule.
 export function occurrenceStart(start, rule, k) {
   if (STEP_MS[rule]) return start + k * STEP_MS[rule];
-  const d = new Date(start);
-  const day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + k);
-  const monthDays = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  if (day > monthDays) return null;
-  d.setUTCDate(day);
-  return d.getTime();
+  const w = wallClock(start);
+  const y = w.y + Math.floor((w.m + k) / 12);
+  const m = (w.m + k) % 12;
+  if (w.d > new Date(Date.UTC(y, m + 1, 0)).getUTCDate()) return null;
+  return fromWallClock({ ...w, y, m });
+}
+
+// First occurrence index worth checking for [from, ...): never skips an overlapping occurrence.
+function firstIndex(start, end, rule, from) {
+  if (from <= end) return 0;
+  if (STEP_MS[rule]) return Math.floor((from - end) / STEP_MS[rule]);
+  const spanMonths = Math.ceil((end - start) / (28 * DAY_MS));
+  return Math.max(0, monthsBetween(wallClock(start), wallClock(from)) - 1 - spanMonths);
 }
 
 // Returns up to `limit` occurrences ({ start, end } in ms) of an event that overlap [from, to).
@@ -29,10 +59,8 @@ export function occurrences(event, from, to, limit = Infinity) {
   if (!RECURRENCE_RULES.includes(rule)) return start < to && end > from ? [{ start, end }] : [];
 
   const duration = end - start;
-  // Monthly steps are at least 28 days, so this never skips an overlapping occurrence.
-  const minStep = STEP_MS[rule] ?? 28 * DAY_MS;
   const result = [];
-  for (let k = Math.max(0, Math.floor((from - end) / minStep)); result.length < limit; k += 1) {
+  for (let k = firstIndex(start, end, rule, from); result.length < limit; k += 1) {
     const occStart = occurrenceStart(start, rule, k);
     if (occStart === null) continue;
     if (occStart >= to) break;

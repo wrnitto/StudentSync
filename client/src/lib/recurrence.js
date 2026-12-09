@@ -2,16 +2,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const STEP_DAYS = { "FREQ=DAILY": 1, "FREQ=WEEKLY": 7 };
 const RRULE_FREQ = { "FREQ=DAILY": "daily", "FREQ=WEEKLY": "weekly", "FREQ=MONTHLY": "monthly" };
 
-// Same day each month (UTC, like the calendar's rrule); months without that day are skipped.
+// Same local day and time each month, like the calendar's rrule; months without that day are skipped.
 function monthlyStart(start, k) {
-  const d = new Date(start);
-  const day = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + k);
-  const monthDays = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  if (day > monthDays) return null;
-  d.setUTCDate(day);
+  const day = start.getDate();
+  const d = new Date(start.getFullYear(), start.getMonth() + k, 1, start.getHours(), start.getMinutes(), start.getSeconds());
+  if (day > new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()) return null;
+  d.setDate(day);
   return d;
+}
+
+// First monthly index worth checking for [from, ...): never skips an overlapping occurrence.
+function firstMonthlyIndex(start, duration, from) {
+  if (from <= start.getTime() + duration) return 0;
+  const months = (from.getFullYear() - start.getFullYear()) * 12 + (from.getMonth() - start.getMonth());
+  return Math.max(0, months - 1 - Math.ceil(duration / (28 * DAY_MS)));
 }
 
 // Expands an event (one-time or repeating) into occurrences that overlap [from, to).
@@ -21,7 +25,7 @@ export function eventOccurrences(event, from, to) {
   const stepDays = STEP_DAYS[event.recurrence_rule];
   const result = [];
   if (event.recurrence_rule === "FREQ=MONTHLY") {
-    for (let k = Math.max(0, Math.floor((from - start - duration) / (28 * DAY_MS))); ; k += 1) {
+    for (let k = firstMonthlyIndex(start, duration, from); ; k += 1) {
       const occStart = monthlyStart(start, k);
       if (!occStart) continue;
       if (occStart >= to) break;
