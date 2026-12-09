@@ -5,6 +5,7 @@ import PageTitle from "../components/PageTitle.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SPECIAL_RE = /[^A-Za-z0-9]/;
 
 export default function CreateAccountPage() {
   const { register } = useAuth();
@@ -28,6 +29,7 @@ export default function CreateAccountPage() {
     if (!values.password) found.password = "Password is required.";
     else if (values.password.length < 6) found.password = "Password must be at least 6 characters.";
     else if (values.password.length > 72) found.password = "Password must be 72 characters or fewer.";
+    else if (!SPECIAL_RE.test(values.password)) found.password = "Password must include at least one special character (e.g. ! @ # $).";
     if (values.confirm !== values.password) found.confirm = "Passwords do not match.";
     setErrors(found);
     setFormError(null);
@@ -56,7 +58,7 @@ export default function CreateAccountPage() {
         <Field label="Email" htmlFor="email" error={errors.email} required>
           <input id="email" name="email" type="email" autoComplete="email" value={values.email} onChange={onChange} aria-invalid={Boolean(errors.email)} />
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password} required hint="At least 6 characters">
+        <Field label="Password" htmlFor="password" error={errors.password} required hint="At least 6 characters, including a special character (e.g. ! @ # $)">
           <input id="password" name="password" type="password" autoComplete="new-password" value={values.password} onChange={onChange} aria-invalid={Boolean(errors.password)} />
         </Field>
         <Field label="Confirm password" htmlFor="confirm" error={errors.confirm} required>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import PageTitle from "../components/PageTitle.jsx";
 import PriorityBars from "../components/PriorityBars.jsx";
@@ -5,12 +6,29 @@ import { ErrorMessage, Loading } from "../components/Status.jsx";
 import { useApi } from "../components/useApi.js";
 import { api } from "../lib/api.js";
 import { formatDateTime, itemColor, PRIORITY_LABELS } from "../lib/format.js";
-import { taskPath } from "../lib/paths.js";
+import { editPath } from "../lib/paths.js";
 
 export default function TaskListPage() {
   // The API returns unfinished assignments highest priority first, then by due date.
-  const { data: assignments, error, loading } = useApi(() => api.listAssignments("open"));
+  const { data: assignments, error, loading, reload } = useApi(() => api.listAssignments("open"));
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [completed, setCompleted] = useState(null);
   const now = new Date().toISOString();
+
+  const markComplete = async (a) => {
+    setBusyId(a.assignment_id);
+    setActionError(null);
+    try {
+      await api.completeAssignment(a.assignment_id, {});
+      setCompleted(a.title);
+      await reload();
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <section>
@@ -23,7 +41,13 @@ export default function TaskListPage() {
           Completed Work
         </Link>
       </div>
-      {loading && <Loading />}
+      {completed && (
+        <p className="alert alert-success" role="status">
+          <strong>{completed}</strong> marked complete. It&apos;s now in <Link to="/tasks/completed">Completed Work</Link>.
+        </p>
+      )}
+      <ErrorMessage error={actionError} />
+      {loading && !assignments && <Loading />}
       <ErrorMessage error={error} />
       {assignments &&
         (assignments.length === 0 ? (
@@ -39,8 +63,8 @@ export default function TaskListPage() {
                 </h2>
                 <ul className="item-list">
                   {group.map((a) => (
-                    <li key={a.assignment_id}>
-                      <Link to={taskPath(a.assignment_id)} className="item" style={{ "--item-color": itemColor(a) }}>
+                    <li key={a.assignment_id} className="item-row">
+                      <div className="item" style={{ "--item-color": itemColor(a) }}>
                         <span className="item-main">
                           <span className="item-title">{a.title}</span>
                           <span className="item-meta">
@@ -48,9 +72,24 @@ export default function TaskListPage() {
                             {a.due_at < now ? <span className="overdue">Overdue · </span> : null}
                             Due {formatDateTime(a.due_at)}
                           </span>
+                          {a.description && <span className="item-meta">{a.description}</span>}
                         </span>
                         <PriorityBars value={a.priority} />
-                      </Link>
+                      </div>
+                      <div className="item-actions">
+                        <button
+                          type="button"
+                          className="btn btn-success"
+                          onClick={() => markComplete(a)}
+                          disabled={busyId === a.assignment_id}
+                          aria-label={`Mark ${a.title} complete`}
+                        >
+                          {busyId === a.assignment_id ? "Saving…" : "✓ Complete"}
+                        </button>
+                        <Link to={editPath("assignment", a.assignment_id)} className="btn" aria-label={`Edit ${a.title}`}>
+                          Edit
+                        </Link>
+                      </div>
                     </li>
                   ))}
                 </ul>

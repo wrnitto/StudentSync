@@ -11,6 +11,7 @@ export const RECURRENCE_OPTIONS = [
   { value: "", label: "Does not repeat" },
   { value: "FREQ=DAILY", label: "Repeats every day" },
   { value: "FREQ=WEEKLY", label: "Repeats every week" },
+  { value: "FREQ=MONTHLY", label: "Repeats every month" },
 ];
 export const recurrenceLabel = (value) =>
   RECURRENCE_OPTIONS.find((o) => o.value === (value || ""))?.label || value;

@@ -1,5 +1,18 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STEP_DAYS = { "FREQ=DAILY": 1, "FREQ=WEEKLY": 7 };
+const RRULE_FREQ = { "FREQ=DAILY": "daily", "FREQ=WEEKLY": "weekly", "FREQ=MONTHLY": "monthly" };
+
+// Same day each month (UTC, like the calendar's rrule); months without that day are skipped.
+function monthlyStart(start, k) {
+  const d = new Date(start);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + k);
+  const monthDays = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  if (day > monthDays) return null;
+  d.setUTCDate(day);
+  return d;
+}
 
 // Expands an event (one-time or repeating) into occurrences that overlap [from, to).
 export function eventOccurrences(event, from, to) {
@@ -7,6 +20,16 @@ export function eventOccurrences(event, from, to) {
   const duration = new Date(event.end_at) - start;
   const stepDays = STEP_DAYS[event.recurrence_rule];
   const result = [];
+  if (event.recurrence_rule === "FREQ=MONTHLY") {
+    for (let k = Math.max(0, Math.floor((from - start - duration) / (28 * DAY_MS))); ; k += 1) {
+      const occStart = monthlyStart(start, k);
+      if (!occStart) continue;
+      if (occStart >= to) break;
+      const occEnd = new Date(occStart.getTime() + duration);
+      if (occEnd > from) result.push({ event, start: occStart, end: occEnd });
+    }
+    return result;
+  }
   if (!stepDays) {
     if (start < to && start.getTime() + duration > from) result.push({ event, start, end: new Date(start.getTime() + duration) });
     return result;
@@ -46,7 +69,7 @@ export function toCalendarEvents(assignments, events) {
     if (!e.recurrence_rule) return { ...base, start: e.start_at, end: e.end_at };
     return {
       ...base,
-      rrule: { freq: e.recurrence_rule === "FREQ=DAILY" ? "daily" : "weekly", dtstart: e.start_at },
+      rrule: { freq: RRULE_FREQ[e.recurrence_rule], dtstart: e.start_at },
       duration: new Date(e.end_at) - new Date(e.start_at),
     };
   });

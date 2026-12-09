@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 
 // Static hosts without rewrite rules serve <route>/index.html for each client route.
-const routes = ["login", "create-account", "dashboard", "add", "tasks", "tasks/completed", "tasks/details", "edit", "calendar", "calendar/monthly", "calendar/weekly"];
+const routes = ["login", "create-account", "dashboard", "add", "tasks", "tasks/completed", "tasks/details", "courses", "edit", "calendar", "calendar/monthly", "calendar/weekly"];
 
 for (const route of routes) {
   mkdirSync(`dist/${route}`, { recursive: true });
