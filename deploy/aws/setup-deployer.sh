@@ -61,8 +61,10 @@ fi
 
 echo "Waiting for IAM to propagate..."; sleep 15
 
+# AWS caps role-chained sessions (caller is already an assumed role) at one hour.
+DURATION=43200; [[ "$CALLER" == *":assumed-role/"* ]] && DURATION=3600
 assume() { aws sts assume-role --role-arn "$ROLE_ARN" --role-session-name devin-studentsync \
-  --duration-seconds 43200 --query Credentials --output json; }
+  --duration-seconds "$DURATION" --query Credentials --output json; }
 
 if [[ "$CALLER" == *":root" ]]; then
   # The root user cannot assume roles, so use a throwaway IAM user that may only
