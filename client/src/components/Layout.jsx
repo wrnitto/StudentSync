@@ -6,7 +6,7 @@ export default function Layout() {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    navigate("/", { replace: true });
+    navigate("/", { replace: true, state: { loggedOut: true } });
     await logout();
   };
 
