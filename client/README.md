@@ -24,10 +24,10 @@ npm run build
 | Create Account Page | `/create-account` | [`src/pages/CreateAccountPage.jsx`](src/pages/CreateAccountPage.jsx) |
 | Dashboard (Main Student View) | `/dashboard` | [`src/pages/DashboardPage.jsx`](src/pages/DashboardPage.jsx) |
 | Add Assignment/Event | `/add` | [`src/pages/AddItemPage.jsx`](src/pages/AddItemPage.jsx) |
-| Edit Item | `/edit/:kind/:id` | [`src/pages/EditItemPage.jsx`](src/pages/EditItemPage.jsx) |
+| Edit Item | `/edit?kind=…&id=…` | [`src/pages/EditItemPage.jsx`](src/pages/EditItemPage.jsx) |
 | Task List | `/tasks` | [`src/pages/TaskListPage.jsx`](src/pages/TaskListPage.jsx) |
 | Completed Work | `/tasks/completed` | [`src/pages/CompletedWorkPage.jsx`](src/pages/CompletedWorkPage.jsx) |
-| Task Details | `/tasks/:id` | [`src/pages/TaskDetailsPage.jsx`](src/pages/TaskDetailsPage.jsx) |
+| Task Details | `/tasks/details?id=…` | [`src/pages/TaskDetailsPage.jsx`](src/pages/TaskDetailsPage.jsx) |
 | Calendar | `/calendar` | [`src/pages/CalendarPage.jsx`](src/pages/CalendarPage.jsx) |
 | Monthly View | `/calendar/monthly` | [`src/pages/MonthlyViewPage.jsx`](src/pages/MonthlyViewPage.jsx) |
 | Weekly View | `/calendar/weekly` | [`src/pages/WeeklyViewPage.jsx`](src/pages/WeeklyViewPage.jsx) |

@@ -2,7 +2,73 @@
 
 StudentSync is a **mobile-first web application that helps college students organize schoolwork and personal responsibilities in one place.** The selected user stories cover managing assignments and events with dates and times, email/password accounts, course colors, importance ratings, conflict detection before saving timed events, weekly and monthly calendar views, completing tasks, and deadline and follow-up reminders (see [`docs/PRD.md`](docs/PRD.md)).
 
-## Current stage: Prototype 2 (working local prototype)
+## Current stage: Prototype 3 (deployed on AWS)
+
+**Live app:** https://studentsync.amplify.app (public start page; private pages require login)
+**Live API:** https://onqm2eonc9.execute-api.us-east-2.amazonaws.com (every request needs the `x-api-key` header)
+
+Prototype 3 implements the Analyst's Level 3 Specification and deploys the app to AWS (region `us-east-2`) against the same Supabase project, database, accounts and seed data. The database was migrated in place with [`db/04_spec3.sql`](db/04_spec3.sql); nothing was reset.
+
+| Part | Where it runs |
+|---|---|
+| Client (`client/`) | AWS Amplify Hosting (Gen 3), built from this repo's `client/` folder with `npm ci` and `npm run build` |
+| API (`api/`) | The same Express app wrapped by `serverless-http` ([`api/src/lambda.js`](api/src/lambda.js)) on AWS Lambda (Node.js 20) behind an API Gateway HTTP API, deployed with Serverless Framework v3 ([`api/serverless.yml`](api/serverless.yml)) |
+| Database and auth | The existing Supabase project, reached only by the API |
+| Secrets | SSM Parameter Store under `/studentsync/prod/` (service-role and anon keys as SecureStrings). They never reach the browser or GitHub |
+| AWS permissions | A scoped deploy role and a pre-created Lambda role ([`deploy/aws/`](deploy/aws)). No `AdministratorAccess` |
+
+### What the app does
+
+- Create an account, log in and log out (Supabase Auth through the API). Passwords need at least 6 characters, one special character and a matching confirmation.
+- **Dashboard:** up to three upcoming assignments, three events this week and three reminders (all records stay stored). **Quick Add** opens an assignment or event pop-up that saves through the API and returns to the Dashboard.
+- **Courses:** create and edit courses with a name, color and required-materials description.
+- **Task List:** open assignments grouped by importance, each with **✓ Complete** and **Edit** buttons. **Completed Work** lists finished assignments with notes and a **Mark for Review** toggle.
+- **Calendar:** opens on the **Weekly View**, which outlines overlapping events and lists them in a warning. The **Monthly View** opens a large pop-up with everything on a selected date. Both show the course color legend.
+- **Add/Edit Item:** assignments and events with course, date and time, priority, description and reminders. Events use a simple repeat dropdown (none, daily, weekly or monthly) and warn about overlaps before saving.
+- Each student only sees and changes their own data. The API scopes every query to the logged-in student, and Supabase RLS blocks direct table access.
+
+### Demo users
+
+All demo data is fake. Password for every demo user: `StudentSync123!`
+
+| Email | Data |
+|---|---|
+| `maya.johnson@example.com` | 3 courses with assignments, events and reminders (best for a demo) |
+| `carlos.rivera@example.com` | 1 course |
+| `priya.patel@example.com` | 1 course |
+
+You can also create your own account from the start page.
+
+### How it was tested (Prototype 3)
+
+- `BASE_URL=<API URL> AUTH=<API key> bash tests/smoke.sh` against the live API: 50/50 checks pass (adds Spec 3 checks: special-character password, course description and edit, Mark for Review only on completed work, monthly repeat).
+- Specification 3 browser suite on the live site: 18/18 pass (Quick Add pop-ups, three-item Dashboard previews, Course Management, direct Complete/Edit on the Task List, Mark for Review, Weekly-first Calendar, Monthly date pop-up, overlap warning, repeat dropdown, student isolation and logout).
+- Prototype 2 regression browser suite on the live site: 21/21 pass (sign-up, login, CRUD, calendar views, reminders, logout).
+- A monthly event at 11:30 PM stays on the same date after the March daylight-saving change.
+- User isolation: one demo student gets 404 when reading, editing or deleting another student's records; missing or invalid tokens get 401.
+- The browser only contacts the Amplify site and the API Gateway URL, never Supabase.
+- CORS allows only `https://studentsync.amplify.app`; API Gateway throttles to 10 requests/second (burst 20).
+
+### Deploying
+
+1. One-time AWS setup (account owner): run `bash deploy/aws/setup-deployer.sh <email>` in CloudShell (`us-east-2`). It creates the Lambda role `studentsync-api-lambda-role`, the deploy policy and role, a budget alert, and prints 12-hour deploy credentials.
+2. Store the server-side values in SSM: `/studentsync/prod/SUPABASE_URL`, `CLIENT_ORIGIN` (String) and `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `API_KEY` (SecureString).
+3. Deploy the API: `cd api && npm ci && npx serverless@3 deploy --stage prod`. The output prints the API URL.
+4. In Amplify (app `studentsync`), set `VITE_API_URL` (API URL) and `VITE_API_KEY` (same value as `API_KEY`), then redeploy. Pushing to the connected branch also redeploys.
+
+To shut everything down after grading, follow [`deploy/aws/TEARDOWN.md`](deploy/aws/TEARDOWN.md).
+
+### Known limitations
+
+- `VITE_API_KEY` is built into the public JavaScript bundle, so it only stops casual direct API use. Student data is protected by the login token, not by this key.
+- Amplify Gen 3 has no rewrite rules, so the build writes a copy of `index.html` for every client route ([`client/scripts/spa-fallback.mjs`](client/scripts/spa-fallback.mjs)). Edit Item uses a query address (`/edit?kind=…&id=…`) so it reloads correctly. The separate Task Details page was removed by Specification 3; old `/tasks/details?id=…` links open Edit Item instead.
+- Reminders are shown in the app; no emails or push notifications are sent.
+- Overlap warnings do not block saving (Specification 3 leaves blocking to the builder). Monthly repeats skip months without that day (e.g. the 31st). The API checks monthly overlaps in `APP_TIME_ZONE` (default `America/Los_Angeles`), so students in another time zone may see a monthly overlap without a warning.
+- When a deadline moves inside the 24-hour window, the automatic reminder is not recreated, because its time would already have passed.
+- The API key and AWS credentials are rotated manually; there is no CI/CD pipeline for the API.
+- The first request after a period of no traffic is slower while Lambda starts.
+
+## Previous stage: Prototype 2 (working local prototype)
 
 Prototype 2 turns the scaffold into a working, mobile-first app that runs locally:
 
@@ -40,7 +106,8 @@ StudentSync/
 ├── client/          # Front-end application (React + Vite). Placeholder in Prototype 1, working in Prototype 2
 ├── api/             # Back-end REST API (Node.js + Express + Supabase). Placeholder in Prototype 1, working in Prototype 2
 ├── db/              # Prototype 2 SQL: 01_schema.sql, 02_seed.sql, 03_policies.sql (run in order)
-├── tests/           # Prototype 2 API smoke test (smoke.sh)
+├── tests/           # API smoke test (smoke.sh); set BASE_URL and AUTH to test the live API
+├── deploy/aws/      # Prototype 3 IAM policies and deployer setup script
 ├── database/        # Database schema, migrations, and seed data (proposed: PostgreSQL)
 │   ├── migrations/  # Numbered SQL migrations (added in later prototypes)
 │   └── seeds/       # Demo/sample data (added in later prototypes)

@@ -1,0 +1,152 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudFormationStudentSyncStacks",
+      "Effect": "Allow",
+      "Action": "cloudformation:*",
+      "Resource": [
+        "arn:aws:cloudformation:us-east-2:ACCOUNT_ID:stack/studentsync-api-*/*",
+        "arn:aws:cloudformation:us-east-2:ACCOUNT_ID:changeSet/*/*"
+      ]
+    },
+    {
+      "Sid": "CloudFormationValidate",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:ValidateTemplate",
+        "cloudformation:ListStacks"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-2"
+        }
+      }
+    },
+    {
+      "Sid": "DeploymentBucketCreate",
+      "Effect": "Allow",
+      "Action": "s3:CreateBucket",
+      "Resource": "arn:aws:s3:::studentsync-api-*"
+    },
+    {
+      "Sid": "DeploymentBucket",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::studentsync-api-*",
+        "arn:aws:s3:::studentsync-api-*/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceAccount": "ACCOUNT_ID"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaFunctions",
+      "Effect": "Allow",
+      "Action": "lambda:*",
+      "Resource": "arn:aws:lambda:us-east-2:ACCOUNT_ID:function:studentsync-api-*"
+    },
+    {
+      "Sid": "PassPreCreatedLambdaRoleOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/studentsync-api-lambda-role",
+      "Condition": {
+        "StringEqualsIfExists": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:*",
+      "Resource": [
+        "arn:aws:logs:us-east-2:ACCOUNT_ID:log-group:/aws/lambda/studentsync-api-*",
+        "arn:aws:logs:us-east-2:ACCOUNT_ID:log-group:/aws/lambda/studentsync-api-*:*"
+      ]
+    },
+    {
+      "Sid": "LogsDescribe",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-2"
+        }
+      }
+    },
+    {
+      "Sid": "HttpApiCreateOnlyWhenTagged",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": "arn:aws:apigateway:us-east-2::/apis",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/project": "studentsync"
+        }
+      }
+    },
+    {
+      "Sid": "HttpApiManage",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-2::/apis/*",
+        "arn:aws:apigateway:us-east-2::/tags/*"
+      ]
+    },
+    {
+      "Sid": "HttpApiList",
+      "Effect": "Allow",
+      "Action": "apigateway:GET",
+      "Resource": "arn:aws:apigateway:us-east-2::/apis"
+    },
+    {
+      "Sid": "StudentSyncParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:PutParameter",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:DeleteParameter",
+        "ssm:AddTagsToResource",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/studentsync/*"
+    },
+    {
+      "Sid": "AmplifyGen3StudentSyncApp",
+      "Effect": "Allow",
+      "Action": [
+        "amplifygen3:GetApp",
+        "amplifygen3:ListEnvironments",
+        "amplifygen3:GetEnvironment",
+        "amplifygen3:ListEnvironmentVariables",
+        "amplifygen3:PutEnvironmentVariables",
+        "amplifygen3:CreateDeployment",
+        "amplifygen3:GetDeployment",
+        "amplifygen3:ListDeploymentsForEnvironment",
+        "amplifygen3:ListBranches",
+        "amplifygen3:GetBranch"
+      ],
+      "Resource": [
+        "arn:aws:amplifygen3:us-east-2:ACCOUNT_ID:app/studentsync",
+        "arn:aws:amplifygen3:us-east-2:ACCOUNT_ID:app/studentsync/*"
+      ]
+    }
+  ]
+}

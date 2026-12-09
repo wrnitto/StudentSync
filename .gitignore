@@ -81,3 +81,4 @@ $RECYCLE.BIN/
 # Misc
 *.tmp
 *.bak
+.serverless/

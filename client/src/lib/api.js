@@ -52,6 +52,7 @@ export const api = {
 
   listCourses: () => request("GET", "/api/courses"),
   createCourse: (body) => request("POST", "/api/courses", body),
+  updateCourse: (id, body) => request("PATCH", `/api/courses/${id}`, body),
 
   listAssignments: (status = "open") => request("GET", `/api/assignments?status=${status}`),
   getAssignment: (id) => request("GET", `/api/assignments/${id}`),

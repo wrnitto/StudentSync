@@ -4,6 +4,6 @@ import { useAuth } from "../lib/auth.jsx";
 export default function RequireAuth() {
   const { isLoggedIn } = useAuth();
   const location = useLocation();
-  if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
 }

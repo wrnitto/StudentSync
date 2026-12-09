@@ -1,10 +1,11 @@
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import PageTitle from "../components/PageTitle.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
 export default function StartPage() {
   const { isLoggedIn } = useAuth();
-  if (isLoggedIn) return <Navigate to="/dashboard" replace />;
+  const { state } = useLocation();
+  if (isLoggedIn && !state?.loggedOut) return <Navigate to="/dashboard" replace />;
   return (
     <section className="start">
       <PageTitle subtitle="Assignments, classes, work shifts and reminders in one place.">StudentSync</PageTitle>

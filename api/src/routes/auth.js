@@ -7,14 +7,18 @@ import { requireStudent } from "../middleware/requireStudent.js";
 
 export const router = express.Router();
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email address");
+const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
 const Credentials = z.object({
   email,
   password: z.string().min(1, "Password is required"),
 });
 const Registration = z.object({
   email,
-  password: z.string().min(6, "Password must be at least 6 characters").max(72),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters")
+    .max(72)
+    .regex(/[^A-Za-z0-9]/, "Password must include at least one special character"),
   display_name: z.string().trim().max(100).optional().nullable(),
 });
 
