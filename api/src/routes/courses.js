@@ -56,6 +56,10 @@ router.patch(
     const id = parseId(req.params.id);
     const body = parseBody(CourseUpdate, req.body);
     if (body.description === "") body.description = null;
+    const before = check(
+      await supabase.from("course").select("color").eq("course_id", id).eq("student_id", req.studentId).maybeSingle(),
+    );
+    if (!before) throw notFound("Course");
     const data = check(
       await supabase
         .from("course")
@@ -66,6 +70,17 @@ router.patch(
         .maybeSingle(),
     );
     if (!data) throw notFound("Course");
+    // Events save their course's color when created; keep those in step with the new course color.
+    if (body.color && body.color.toUpperCase() !== before.color.toUpperCase()) {
+      check(
+        await supabase
+          .from("event")
+          .update({ color: data.color })
+          .eq("course_id", id)
+          .eq("student_id", req.studentId)
+          .ilike("color", before.color),
+      );
+    }
     res.json(data);
   }),
 );
