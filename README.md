@@ -7,7 +7,7 @@ StudentSync is a **mobile-first web application that helps college students orga
 **Live app:** https://studentsync.amplify.app (public start page; private pages require login)
 **Live API:** https://onqm2eonc9.execute-api.us-east-2.amazonaws.com (every request needs the `x-api-key` header)
 
-Prototype 3 deploys the Prototype 2 app to AWS (region `us-east-2`) against the same Supabase project, database, accounts and seed data.
+Prototype 3 implements the Analyst's Level 3 Specification and deploys the app to AWS (region `us-east-2`) against the same Supabase project, database, accounts and seed data. The database was migrated in place with [`db/04_spec3.sql`](db/04_spec3.sql); nothing was reset.
 
 | Part | Where it runs |
 |---|---|
@@ -19,11 +19,12 @@ Prototype 3 deploys the Prototype 2 app to AWS (region `us-east-2`) against the 
 
 ### What the app does
 
-- Create an account, log in and log out (Supabase Auth through the API).
-- **Dashboard:** quick add, upcoming assignments, events this week and upcoming reminders.
-- **Task List:** open assignments grouped by importance, with course colors; mark work complete with notes; see completed work.
-- **Calendar:** weekly and monthly views of assignments and events, with a course legend.
-- Add, edit and delete assignments and events, create courses on the fly, set deadline and follow-up reminders, and get a conflict warning before saving overlapping timed events.
+- Create an account, log in and log out (Supabase Auth through the API). Passwords need at least 6 characters, one special character and a matching confirmation.
+- **Dashboard:** up to three upcoming assignments, three events this week and three reminders (all records stay stored). **Quick Add** opens an assignment or event pop-up that saves through the API and returns to the Dashboard.
+- **Courses:** create and edit courses with a name, color and required-materials description.
+- **Task List:** open assignments grouped by importance, each with **✓ Complete** and **Edit** buttons. **Completed Work** lists finished assignments with notes and a **Mark for Review** toggle.
+- **Calendar:** opens on the **Weekly View**, which outlines overlapping events and lists them in a warning. The **Monthly View** opens a large pop-up with everything on a selected date. Both show the course color legend.
+- **Add/Edit Item:** assignments and events with course, date and time, priority, description and reminders. Events use a simple repeat dropdown (none, daily, weekly or monthly) and warn about overlaps before saving.
 - Each student only sees and changes their own data. The API scopes every query to the logged-in student, and Supabase RLS blocks direct table access.
 
 ### Demo users
@@ -58,8 +59,10 @@ To shut everything down after grading, follow [`deploy/aws/TEARDOWN.md`](deploy/
 ### Known limitations
 
 - `VITE_API_KEY` is built into the public JavaScript bundle, so it only stops casual direct API use. Student data is protected by the login token, not by this key.
-- Amplify Gen 3 has no rewrite rules, so the build writes a copy of `index.html` for every client route ([`client/scripts/spa-fallback.mjs`](client/scripts/spa-fallback.mjs)). Pages that need an ID use query addresses (`/tasks/details?id=…`, `/edit?kind=…&id=…`) so they reload correctly. Old `/tasks/<id>` links only work inside the running app.
+- Amplify Gen 3 has no rewrite rules, so the build writes a copy of `index.html` for every client route ([`client/scripts/spa-fallback.mjs`](client/scripts/spa-fallback.mjs)). Edit Item uses a query address (`/edit?kind=…&id=…`) so it reloads correctly. The separate Task Details page was removed by Specification 3; old `/tasks/details?id=…` links open Edit Item instead.
 - Reminders are shown in the app; no emails or push notifications are sent.
+- Overlap warnings do not block saving (Specification 3 leaves blocking to the builder). Monthly repeats skip months without that day (e.g. the 31st).
+- When a deadline moves inside the 24-hour window, the automatic reminder is not recreated, because its time would already have passed.
 - The API key and AWS credentials are rotated manually; there is no CI/CD pipeline for the API.
 - The first request after a period of no traffic is slower while Lambda starts.
 
